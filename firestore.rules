@@ -27,7 +27,8 @@ service cloud.firestore {
           'auretas@seznam.cz',
           'gkmallas@gmail.com',
           'sejnoha.vaclav1@seznam.cz',
-          'marcomatko@gmail.com'
+          'marcomatko@gmail.com',
+          'havrda9it@gmail.com'
         ];
     }
 
