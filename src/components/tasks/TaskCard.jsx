@@ -32,7 +32,8 @@ export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false
 
   // Pointer swipe; `touch-action: pan-y` leaves vertical scrolling to the browser.
   const onPointerDown = (e) => {
-    if (draggable || e.button > 0) return;
+    // On a computer the mouse drags the card to a column; a finger on a touch screen still swipes.
+    if (e.button > 0 || (draggable && e.pointerType === 'mouse')) return;
     start.current = { x: e.clientX, y: e.clientY, horiz: null };
     swiped.current = false;
   };

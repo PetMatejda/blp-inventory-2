@@ -4,7 +4,7 @@ import { Check, Plus, Trash2, Link2, Users } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { Sheet, useDialogs } from '../common/Dialogs';
 import { Field, inputCls, SheetButtons } from '../common/FormField';
-import { TASK_META, TITLE_MAX, NOTE_MAX } from '../../domain/tasks';
+import { TASK_META, TASK_STATUSES, TITLE_MAX, NOTE_MAX, validateTask } from '../../domain/tasks';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
@@ -17,7 +17,7 @@ const Chip = ({ active, onClick, children }) => (
 
 /** task = existing task (detail) or null (new). */
 export const TaskSheet = ({ task, onClose }) => {
-  const { team, currentUser, jobs, createTask, updateTask, deleteTask } = useInventory();
+  const { team, currentUser, jobs, createTask, updateTask, moveTask, deleteTask } = useInventory();
   const { toast } = useDialogs();
   const [form, setForm] = useState(() => ({
     title: task?.title || '',
@@ -25,7 +25,9 @@ export const TaskSheet = ({ task, onClose }) => {
     assigneeUid: task?.assigneeUid || '',
     assigneeName: task?.assigneeName || '',
     jobId: task?.jobId || '',
+    status: TASK_STATUSES.includes(task?.status) ? task.status : 'TODO',
   }));
+  const oldStatus = TASK_STATUSES.includes(task?.status) ? task.status : 'TODO';
   const [error, setError] = useState('');
   const set = (patch) => { setForm((f) => ({ ...f, ...patch })); setError(''); };
 
@@ -39,7 +41,16 @@ export const TaskSheet = ({ task, onClose }) => {
 
   const submit = (e) => {
     e.preventDefault();
-    const r = task ? updateTask(task.id, form) : createTask(form);
+    const moving = task && form.status !== oldStatus;
+    // Same as on the board: a task nobody has goes to the person who moves it out of "K udělání".
+    const input = moving && form.status !== 'TODO' && !form.assigneeUid && me
+      ? { ...form, assigneeUid: me, assigneeName: currentUser.name || '' }
+      : form;
+    const error = validateTask(input);
+    if (error) { setError(error); return; }
+    // Move first (it reads the stored task), then the edited fields on top.
+    if (moving) moveTask(task.id, form.status);
+    const r = task ? updateTask(task.id, input) : createTask(input);
     if (r.error) { setError(r.error); return; }
     toast({ text: task ? 'Úkol uložen' : `Přidáno do K udělání: ${r.task.title}` });
     onClose();
@@ -92,6 +103,20 @@ export const TaskSheet = ({ task, onClose }) => {
           </div>
           <p className="text-sm text-on-surface-variant mt-1.5">„Kdokoli“ = kdo má čas, klepne na „Vezmu si to“.</p>
         </div>
+
+        {task && (
+          <div>
+            <span className="block text-sm font-semibold text-on-surface-variant mb-1.5">Stav</span>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Stav">
+              {TASK_STATUSES.map((s) => (
+                <Chip key={s} active={form.status === s} onClick={() => set({ status: s })}>
+                  <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style={{ backgroundColor: TASK_META[s].color }} aria-hidden="true" />
+                  {TASK_META[s].label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        )}
 
         <Field label="Zakázka" icon={Link2}>
           <select className={inputCls} value={form.jobId} onChange={(e) => set({ jobId: e.target.value })}>

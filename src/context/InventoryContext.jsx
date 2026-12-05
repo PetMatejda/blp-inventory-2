@@ -132,7 +132,7 @@ export const InventoryProvider = ({ children }) => {
     onWriteError: (err, what = '') => {
       // A refused attendance write (e.g. rules not published yet) must not lock the whole app.
       if (isPermissionError(err) && /attendance/.test(what)) showNotice('⚠️ Docházku se nepodařilo uložit – chybí oprávnění.');
-      if (isPermissionError(err) && /tasks/.test(what)) showNotice('⚠️ Úkol se nepodařilo uložit – chybí oprávnění.');
+      else if (isPermissionError(err) && /tasks/.test(what)) showNotice('⚠️ Úkol se nepodařilo uložit – chybí oprávnění.');
       // The games are only for fun: a refused result (rules not published yet) stays silent.
       else if (isPermissionError(err) && /Scores/.test(what)) console.warn('[Context] Game score refused:', err);
       else if (isPermissionError(err)) denyAccess();

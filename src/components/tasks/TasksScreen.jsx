@@ -10,7 +10,8 @@ import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
 
 const ONLY_MINE_KEY = 'blp_tasks_only_mine';
-const DESKTOP = '(min-width: 1024px) and (pointer: fine)';
+// any-pointer: a laptop with a touch screen reports a coarse primary pointer but still has a mouse.
+const DESKTOP = '(min-width: 1024px) and (any-pointer: fine)';
 
 const useMedia = (q) => {
   const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
@@ -37,13 +38,18 @@ export const TasksScreen = () => {
   const [sheet, setSheet] = useState(null); // { task } | { task: null } for new
   const [dropCol, setDropCol] = useState(null);
 
-  // From Přehled › "Moje úkoly".
+  // From Přehled › "Moje úkoly": only for this visit, the saved choice stays as it was.
   useEffect(() => {
     if (navFocus?.type !== 'myTasks') return;
     setOnlyMine(true);
     setNavFocus(null);
   }, [navFocus, setNavFocus]);
-  useEffect(() => { try { localStorage.setItem(ONLY_MINE_KEY, onlyMine ? '1' : '0'); } catch { /* private mode */ } }, [onlyMine]);
+  // Only a tap on "Jen moje" is remembered.
+  const toggleOnlyMine = () => {
+    const next = !onlyMine;
+    setOnlyMine(next);
+    try { localStorage.setItem(ONLY_MINE_KEY, next ? '1' : '0'); } catch { /* private mode */ }
+  };
 
   const cols = useMemo(() => groupTasks(tasks, { uid, onlyMine, showAllDone }), [tasks, uid, onlyMine, showAllDone]);
   const jobName = (id) => (id ? jobs.find((j) => j.id === id)?.name || '' : '');
@@ -75,7 +81,7 @@ export const TasksScreen = () => {
           className="flex-1 min-w-0 h-12 px-3 rounded-xl border border-outline-variant bg-surface-container text-on-surface-variant text-base flex items-center gap-2 text-left active:scale-[0.99]">
           <Plus className="w-5 h-5 text-secondary shrink-0" /> <span className="truncate">Nový úkol…</span>
         </button>
-        <button onClick={() => setOnlyMine((v) => !v)} aria-pressed={onlyMine}
+        <button onClick={toggleOnlyMine} aria-pressed={onlyMine}
           className={`h-12 px-3 rounded-xl border text-sm font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 ${onlyMine ? 'bg-primary-container text-on-primary-container border-primary/40' : 'bg-surface-container text-on-surface border-outline-variant'}`}>
           <User className="w-4 h-4" /> Jen moje
         </button>

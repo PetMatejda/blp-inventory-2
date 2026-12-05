@@ -1,6 +1,6 @@
 // Side menu behind the profile button (top left): the places used less often
 // than the bottom bar – vehicles, calendar, games, change history, settings, guide.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Truck, CalendarDays, Gamepad2, History, Settings, BookOpen, ChevronRight, ExternalLink, User, X } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useBackLayer, afterLayerClosed } from '../../hooks/useBackLayer';
@@ -29,6 +29,13 @@ export const SideMenu = ({ open, onClose }) => {
   const { currentUser, alerts, setActiveTab, setNavFocus, setIsSettingsModalOpen } = useInventory();
   const [avatarError, setAvatarError] = useState(false);
   useBackLayer(open, onClose);
+  // Escape closes the menu on a computer.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
   if (!open) return null;
 
   const vehicleAlerts = alerts.filter((a) => a.group === 'vehicles');
