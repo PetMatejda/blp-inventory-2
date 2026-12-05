@@ -2,8 +2,8 @@
 // (same threshold, buzz and "Vrátit" as the packing cards). Tap = detail.
 // On a computer (columns side by side) the card is dragged to a column instead.
 import React, { useRef, useState } from 'react';
-import { Link2, Check, UserPlus, ArrowRight, ArrowLeft } from 'lucide-react';
-import { TASK_META, swipeLabel, initials } from '../../domain/tasks';
+import { Link2, Check, UserPlus, ArrowRight, ArrowLeft, CalendarClock } from 'lucide-react';
+import { TASK_META, swipeLabel, initials, dueInfo } from '../../domain/tasks';
 
 const SWIPE_THRESHOLD = 72;
 const fmtDate = (iso) => {
@@ -18,7 +18,7 @@ export const Avatar = ({ name, mine = false }) => (
   </span>
 );
 
-export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false }) => {
+export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onMove, draggable = false }) => {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const start = useRef(null); // { x, y, horiz }
@@ -29,6 +29,7 @@ export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false
   const fwd = swipeLabel(task, 1);
   const back = swipeLabel(task, -1);
   const mine = task.assigneeUid && task.assigneeUid === uid;
+  const due = today ? dueInfo(task, today) : null;
 
   // Pointer swipe; `touch-action: pan-y` leaves vertical scrolling to the browser.
   const onPointerDown = (e) => {
@@ -91,7 +92,7 @@ export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false
       <div
         role="button"
         tabIndex={0}
-        aria-label={`${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}. Otevřít detail.`}
+        aria-label={`${isNew ? 'Nový úkol: ' : ''}${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}${due ? `, ${due.label}` : ''}. Otevřít detail.`}
         onClick={open}
         onKeyDown={(e) => { if (e.key === 'Enter') onOpen(task); }}
         onPointerDown={onPointerDown}
@@ -105,6 +106,11 @@ export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false
       >
         <span className="w-1.5 shrink-0 self-stretch" style={{ backgroundColor: meta.color }} aria-hidden="true" />
         <div className="flex-1 min-w-0 p-3 flex flex-col gap-1.5">
+          {isNew && (
+            <span className="self-start px-2 py-0.5 rounded-lg bg-primary text-on-primary text-xs font-bold">
+              Nové{task.assignedByName ? ` od ${task.assignedByName}` : ''}
+            </span>
+          )}
           <h3 className={`font-bold text-base leading-snug break-words ${task.status === 'DONE' ? 'text-on-surface-variant' : 'text-on-surface'}`}>{task.title}</h3>
           {task.note && <p className="text-sm text-on-surface-variant line-clamp-2 break-words">{task.note}</p>}
 
@@ -115,6 +121,11 @@ export const TaskCard = ({ task, uid, jobName, onOpen, onMove, draggable = false
               <span className="flex items-center gap-1.5"><Avatar name={task.assigneeName} mine={mine} /> {mine ? 'Já' : task.assigneeName}{task.status === 'DOING' && task.statusAt ? ` · od ${fmtDate(task.statusAt)}` : ''}</span>
             ) : (
               <span className="px-2 py-0.5 rounded-lg border border-outline-variant text-xs font-semibold">nikdo</span>
+            )}
+            {due && (
+              <span className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs font-bold ${due.overdue ? 'bg-error text-on-error border-error' : due.soon ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/50' : 'border-outline-variant text-on-surface-variant'}`}>
+                <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {due.label}
+              </span>
             )}
             {task.status === 'TODO' && <span>zadal {task.createdByName || '—'} · {fmtDate(task.createdAt)}</span>}
             {jobName && (

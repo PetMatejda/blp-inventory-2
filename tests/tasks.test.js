@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   stepStatus, swipeLabel, moveToPatch, validateTask, cleanTask, movePatch, undoPatch, groupTasks, myOpenCount, teamMembers, initials, DONE_DAYS,
+  dueInfo, overdueTasks, newForMe, assignPatch,
 } from '../src/domain/tasks.js';
 
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -56,7 +57,9 @@ describe('úkoly – zadání', () => {
   });
 
   it('cleans spaces and drops a name without a person', () => {
-    expect(cleanTask({ title: ' Nabít   baterky ', assigneeName: 'Jarda' })).toEqual({ title: 'Nabít baterky', note: '', assigneeUid: '', assigneeName: '', jobId: '' });
+    expect(cleanTask({ title: ' Nabít   baterky ', assigneeName: 'Jarda' })).toEqual({ title: 'Nabít baterky', note: '', assigneeUid: '', assigneeName: '', jobId: '', dueDate: '' });
+    expect(cleanTask({ title: 'A', dueDate: '12. 12.' }).dueDate).toBe('');
+    expect(validateTask({ title: 'A', dueDate: 'zítra' })).toMatch(/Termín/);
   });
 });
 
@@ -99,5 +102,53 @@ describe('úkoly – nástěnka', () => {
     expect(teamMembers(users)).toEqual([{ uid: '1', name: 'Jarda Havrda' }, { uid: '2', name: 'Petr Matějíček' }]);
     expect(initials('Jarda Havrda')).toBe('JH');
     expect(initials('')).toBe('?');
+  });
+});
+
+describe('úkoly – termín a nově přiřazené', () => {
+  const TODAY = '2026-12-05';
+  it('says how far the deadline is; a finished task has none', () => {
+    expect(dueInfo({ status: 'TODO', dueDate: '2026-12-03' }, TODAY)).toMatchObject({ days: -2, overdue: true, label: 'po termínu 3. 12.' });
+    expect(dueInfo({ status: 'DOING', dueDate: '2026-12-05' }, TODAY)).toMatchObject({ days: 0, overdue: false, soon: true, label: 'do dneška' });
+    expect(dueInfo({ status: 'TODO', dueDate: '2026-12-06' }, TODAY).label).toBe('do zítřka');
+    expect(dueInfo({ status: 'TODO', dueDate: '2027-01-02' }, TODAY)).toMatchObject({ days: 28, soon: false, label: 'do 2. 1.' });
+    expect(dueInfo({ status: 'DONE', dueDate: '2026-12-01' }, TODAY)).toBeNull();
+    expect(dueInfo({ status: 'TODO' }, TODAY)).toBeNull();
+  });
+
+  it('overdue concerns me when it is mine, nobody’s or I set it', () => {
+    const tasks = [
+      { id: 'a', status: 'TODO', dueDate: '2026-12-01', assigneeUid: 'me', createdBy: 'x' },
+      { id: 'b', status: 'TODO', dueDate: '2026-12-04', assigneeUid: '', createdBy: 'x' },
+      { id: 'c', status: 'DOING', dueDate: '2026-12-04', assigneeUid: 'j', createdBy: 'me' },
+      { id: 'd', status: 'TODO', dueDate: '2026-12-01', assigneeUid: 'j', createdBy: 'x' },
+      { id: 'e', status: 'DONE', dueDate: '2026-12-01', assigneeUid: 'me' },
+      { id: 'f', status: 'TODO', dueDate: '2026-12-05', assigneeUid: 'me' },
+    ];
+    expect(overdueTasks(tasks, TODAY, 'me').map((o) => [o.task.id, o.days, o.mine])).toEqual([['a', 4, true], ['b', 1, true], ['c', 1, false]]);
+  });
+
+  it('a task given to somebody else is new for them until they see it', () => {
+    const given = assignPatch('', 'j', me, NOW);
+    expect(given).toEqual({ assignedAt: NOW, assignedByUid: 'me', assignedByName: 'Petr', assigneeSeenAt: '' });
+    expect(assignPatch('j', 'j', me, NOW)).toEqual({});
+    expect(assignPatch('j', 'me', me, NOW)).toMatchObject({ assignedByUid: '', assignedAt: '' });
+    const tasks = [
+      { id: 'a', status: 'TODO', assigneeUid: 'j', ...given },
+      { id: 'b', status: 'TODO', assigneeUid: 'j', ...given, assigneeSeenAt: NOW },
+      { id: 'c', status: 'DONE', assigneeUid: 'j', ...given },
+      { id: 'd', status: 'TODO', assigneeUid: 'j' },
+    ];
+    expect(newForMe(tasks, 'j').map((t) => t.id)).toEqual(['a']);
+    expect(newForMe(tasks, 'me')).toEqual([]);
+  });
+
+  it('tasks with a deadline come first in K udělání', () => {
+    const g = groupTasks([
+      { id: 'old', status: 'TODO', createdAt: '2026-11-01' },
+      { id: 'later', status: 'TODO', createdAt: '2026-11-03', dueDate: '2026-12-20' },
+      { id: 'soon', status: 'TODO', createdAt: '2026-11-04', dueDate: '2026-12-06' },
+    ], { nowIso: NOW });
+    expect(g.TODO.map((t) => t.id)).toEqual(['soon', 'later', 'old']);
   });
 });

@@ -38,7 +38,7 @@ This document provides a comprehensive technical overview of the **BLP Inventory
 | `stocktakeLines/{stocktakeId_catalogId}` | `expected (snapshot), counted / scannedUnitIds + extraCount, open` | |
 | `meta/migration_v3` | `status (running/done), startedAt, finishedAt, by, counts` | one-time migration marker |
 | `users/{uid}` | `uid, name, email, role, avatar, updatedAt` | approved read all (names to assign tasks), write own profile only |
-| `tasks/{id}` | `title, note, status (TODO/DOING/DONE), statusAt, assigneeUid, assigneeName, jobId, createdAt, createdBy, createdByName, updatedAt, updatedBy, doneAt, doneByUid, doneByName` | approved read/create/update; `createdBy` = author, cannot change; only the author deletes |
+| `tasks/{id}` | `title, note, status (TODO/DOING/DONE), statusAt, assigneeUid, assigneeName, jobId, dueDate (YYYY-MM-DD or ''), assignedAt, assignedByUid, assignedByName, assigneeSeenAt, createdAt, createdBy, createdByName, updatedAt, updatedBy, doneAt, doneByUid, doneByName` | approved read/create/update; `createdBy` = author, cannot change; only the author deletes |
 | `inventory_store/blp_main_store` | legacy single document | **read-only backup** after migration |
 
 **Photos** are stored as Firestore documents (Storage needs the paid Blaze plan). `photoService.savePhoto()` shrinks a photo on the phone (max 1280 px JPEG, EXIF/GPS stripped, re-compressed until it fits) and returns `photo:<id>`; `usePhotoSrc()` / `ItemThumbnail` resolve it. Moving to Storage later only touches `photoService.js`.
@@ -139,8 +139,10 @@ Catalog items may carry an `icon` (equipment type: balloon shapes, LED panel / n
 
 - Collection `tasks`, rules in `src/domain/tasks.js` (pure, tested), actions in `src/services/taskActions.js` (no audit entries – the task keeps who/when itself).
 - Columns K udělání → Dělá se → Hotovo. **Swipe right = one step forward, left = one step back** (`TaskCard.jsx`, pointer events, `touch-action: pan-y`, 72 px threshold, buzz, toast „Vrátit“). Taking an unassigned task into Dělá se (swipe or „Vezmu si to“) assigns it to me; Hotovo records who and when.
-- Phone: sections under each other. Computer (`(min-width: 1024px) and (pointer: fine)`): three columns, cards are dragged (HTML5 drag and drop) to any column (`moveToPatch`).
-- Hotovo shows the last 14 days (`DONE_DAYS`), older behind „Zobrazit starší“. „Jen moje“ = assigned to me (remembered per phone in `localStorage`).
+- Phone: sections under each other. Computer (`(min-width: 1024px) and (any-pointer: fine)`): three columns, the mouse drags cards (HTML5 drag and drop) to any column (`moveToPatch`), a finger on a touch screen still swipes. The status can also be set in the task detail.
+- **Deadline** (`dueDate`, optional): chip on the card (`dueInfo`: red after the deadline, amber today / tomorrow), tasks with a deadline sort first. After the deadline the task is in Upozornění (`overdueTasks` → `alerts.js`, group `tasks`): critical when it is mine or nobody's, warning when I set it for someone else; other people's overdue tasks are not shown. The alert opens the task (`navFocus { type: 'task', id }`).
+- **New for me**: giving a task to somebody else stores `assignedBy*` and clears `assigneeSeenAt` (`assignPatch`). Until the assignee opens Úkoly, Přehled says „N nových úkolů od …“ and the bottom-bar badge is red (`newForMe`); the board then marks them „Nové“ for that visit and writes `assigneeSeenAt` (`markAssignedSeen`). No push notifications.
+- Hotovo shows the last 14 days (`DONE_DAYS`), older behind „Zobrazit starší“. The listener loads only open tasks and those finished in the last `DONE_LOAD_DAYS` (31) days (`or(doneAt == '', doneAt >= …)` in `inventoryRepo.js` – every task must have `doneAt`, `''` while open); older finished tasks stay in Firestore but are not shown. „Jen moje“ = assigned to me (remembered per phone in `localStorage`).
 - People to assign: `users` filtered by the approved e-mail list (`teamMembers`, `api/_lib/approvedEmails.js`).
 
 ### Vehicles (Vozidla)

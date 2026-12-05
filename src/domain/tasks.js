@@ -15,6 +15,8 @@ export const TITLE_MAX = 120;
 export const NOTE_MAX = 1000;
 /** Hotovo shows the last days only; older ones behind "zobrazit starší". */
 export const DONE_DAYS = 14;
+/** Finished tasks older than this are not loaded at all (see inventoryRepo.js). */
+export const DONE_LOAD_DAYS = 31;
 
 const statusOf = (task) => (TASK_STATUSES.includes(task?.status) ? task.status : 'TODO');
 
@@ -32,22 +34,74 @@ export const swipeLabel = (task, dir) => {
   return meta.back;
 };
 
-export function validateTask({ title = '', note = '' } = {}) {
+const DUE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dayNumber = (iso) => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000);
+const fmtDue = (iso) => `${+iso.slice(8, 10)}. ${+iso.slice(5, 7)}.`;
+
+/**
+ * Deadline of a task that is not done yet, seen from `today` (YYYY-MM-DD).
+ * @returns null | { days, overdue, soon, label }  days < 0 = after the deadline
+ */
+export function dueInfo(task, today) {
+  if (!DUE_RE.test(task?.dueDate || '') || statusOf(task) === 'DONE') return null;
+  const days = dayNumber(task.dueDate) - dayNumber(today);
+  const label = days < 0 ? `po termínu ${fmtDue(task.dueDate)}`
+    : days === 0 ? 'do dneška'
+      : days === 1 ? 'do zítřka'
+        : `do ${fmtDue(task.dueDate)}`;
+  return { days, overdue: days < 0, soon: days >= 0 && days <= 1, label };
+}
+
+/**
+ * Tasks after their deadline that concern me: mine, nobody's, or the ones I set.
+ * `mine` = it is on me (assigned to me, or to nobody).
+ */
+export function overdueTasks(tasks = [], today, uid = '') {
+  return tasks
+    .map((task) => ({ task, due: dueInfo(task, today) }))
+    .filter(({ task, due }) => due?.overdue && (!task.assigneeUid || task.assigneeUid === uid || task.createdBy === uid))
+    .map(({ task, due }) => ({ task, days: -due.days, mine: !task.assigneeUid || task.assigneeUid === uid }));
+}
+
+/** Tasks somebody else gave me that I have not seen on the board yet. */
+export const newForMe = (tasks = [], uid = '') => (uid
+  ? tasks.filter((t) => t.assigneeUid === uid && t.assignedByUid && t.assignedByUid !== uid && !t.assigneeSeenAt && statusOf(t) !== 'DONE')
+  : []);
+
+/**
+ * Who gave the task to whom: filled when a person assigns it to somebody else,
+ * cleared when the assignee changes to nobody or to the person themself.
+ * Returns {} when the assignee did not change.
+ */
+export function assignPatch(oldAssigneeUid, newAssigneeUid, user, nowIso) {
+  if ((oldAssigneeUid || '') === (newAssigneeUid || '')) return {};
+  const byOther = !!newAssigneeUid && newAssigneeUid !== user?.id;
+  return {
+    assignedAt: byOther ? nowIso : '',
+    assignedByUid: byOther ? user?.id || '' : '',
+    assignedByName: byOther ? user?.name || '' : '',
+    assigneeSeenAt: '',
+  };
+}
+
+export function validateTask({ title = '', note = '', dueDate = '' } = {}) {
   const t = String(title).trim();
   if (!t) return 'Napište, co je potřeba udělat.';
   if (t.length > TITLE_MAX) return `Název je moc dlouhý (nejvýš ${TITLE_MAX} znaků).`;
   if (String(note).length > NOTE_MAX) return `Poznámka je moc dlouhá (nejvýš ${NOTE_MAX} znaků).`;
+  if (dueDate && !DUE_RE.test(dueDate)) return 'Termín není platné datum.';
   return null;
 }
 
-/** Fields a person can edit (title, note, who, job). */
-export function cleanTask({ title = '', note = '', assigneeUid = '', assigneeName = '', jobId = '' } = {}) {
+/** Fields a person can edit (title, note, who, job, deadline). */
+export function cleanTask({ title = '', note = '', assigneeUid = '', assigneeName = '', jobId = '', dueDate = '' } = {}) {
   return {
     title: String(title).replace(/\s+/g, ' ').trim(),
     note: String(note).trim(),
     assigneeUid: assigneeUid || '',
     assigneeName: assigneeUid ? String(assigneeName || '').trim() : '',
     jobId: jobId || '',
+    dueDate: DUE_RE.test(dueDate || '') ? dueDate : '',
   };
 }
 
@@ -102,7 +156,8 @@ const daysBefore = (iso, days) => new Date(new Date(iso).getTime() - days * 8640
 
 /**
  * Columns for the board.
- * K udělání: oldest first (it waits longest). Dělá se: longest in progress first.
+ * K udělání and Dělá se: tasks with a deadline first (nearest first), then
+ * the oldest (it waits longest) / the longest in progress.
  * Hotovo: newest first, only the last DONE_DAYS unless showAllDone.
  */
 export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false } = {}) {
@@ -116,8 +171,9 @@ export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Dat
     cols[s].push(t);
   }
   const by = (field, dir = 1) => (a, b) => dir * String(a[field] || a.createdAt || '').localeCompare(String(b[field] || b.createdAt || ''));
-  cols.TODO.sort(by('createdAt'));
-  cols.DOING.sort(by('statusAt'));
+  const byDue = (a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'));
+  cols.TODO.sort((a, b) => byDue(a, b) || by('createdAt')(a, b));
+  cols.DOING.sort((a, b) => byDue(a, b) || by('statusAt')(a, b));
   cols.DONE.sort(by('doneAt', -1));
   return { ...cols, doneHidden };
 }

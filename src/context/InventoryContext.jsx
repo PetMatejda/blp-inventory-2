@@ -305,7 +305,7 @@ export const InventoryProvider = ({ children }) => {
 
   // Everything that needs attention (Upozornění): vehicles, warehouse, jobs, Brácha.
   const today = todayIso();
-  const alerts = useMemo(() => buildAlerts({ ...data, jobItems: allJobItems }, today), [data, allJobItems, today]);
+  const alerts = useMemo(() => buildAlerts({ ...data, jobItems: allJobItems, uid: currentUser?.id }, today), [data, allJobItems, today, currentUser?.id]);
   const hasPendingWrites = Object.values(pending).some(Boolean);
   const syncStatus = accessDenied ? 'error'
     : isOffline ? 'offline'
@@ -340,6 +340,7 @@ export const InventoryProvider = ({ children }) => {
     if (target.warehouseTab) setWarehouseTab(target.warehouseTab);
     if (target.vehicleId) setNavFocus({ type: 'vehicle', id: target.vehicleId });
     else if (target.catalogId) setNavFocus({ type: 'stockItem', id: target.catalogId });
+    else if (target.taskId) setNavFocus({ type: 'task', id: target.taskId });
     setActiveTab(target.tab);
   };
 
@@ -510,6 +511,7 @@ export const InventoryProvider = ({ children }) => {
         updateTask: taskActions.updateTask,
         moveTask: taskActions.moveTask,
         deleteTask: taskActions.deleteTask,
+        markAssignedSeen: taskActions.markAssignedSeen,
         attendance,
         saveAttendance: attendanceActions.saveEntry,
         deleteAttendance: attendanceActions.deleteEntry,

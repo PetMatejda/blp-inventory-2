@@ -1,7 +1,7 @@
 import React from 'react';
 import { useInventory } from '../../context/InventoryContext';
 import { Home, PackageCheck, Warehouse, SquareKanban, UserRound } from 'lucide-react';
-import { myOpenCount } from '../../domain/tasks';
+import { myOpenCount, newForMe } from '../../domain/tasks';
 
 export const BottomNavBar = () => {
   const { activeTab, setActiveTab, tasks, currentUser } = useInventory();
@@ -13,7 +13,7 @@ export const BottomNavBar = () => {
     { id: 'dashboard', label: 'Přehled', icon: Home },
     { id: 'packing', label: 'Balení', icon: PackageCheck },
     { id: 'catalog', label: 'Sklad', icon: Warehouse },
-    { id: 'tasks', label: 'Úkoly', icon: SquareKanban, badge: taskBadge, badgeLabel: 'moje rozdělané' },
+    { id: 'tasks', label: 'Úkoly', icon: SquareKanban, badge: taskBadge, badgeLabel: 'moje rozdělané', critical: newForMe(tasks, currentUser?.id).length > 0 },
     // Historie změn moved to Nastavení.
     { id: 'personal', label: 'Osobní', icon: UserRound },
   ];

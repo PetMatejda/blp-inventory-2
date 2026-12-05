@@ -2,7 +2,7 @@
 // attendance, above the job list. Rules: src/domain/today.js.
 import React, { useMemo, useState } from 'react';
 import { Clock, ChevronRight, CalendarDays, SquareKanban } from 'lucide-react';
-import { myOpenCount } from '../../domain/tasks';
+import { myOpenCount, newForMe } from '../../domain/tasks';
 import { plural } from '../../domain/labels';
 import { useInventory } from '../../context/InventoryContext';
 import { buildToday } from '../../domain/today';
@@ -21,6 +21,9 @@ export const TodaySummary = () => {
     [today, currentUser?.id, attendance, productionCalendar, jobs],
   );
   const myTasks = myOpenCount(tasks, currentUser?.id);
+  // Given to me by somebody else and not seen on the board yet.
+  const fresh = newForMe(tasks, currentUser?.id);
+  const freshFrom = [...new Set(fresh.map((t) => t.assignedByName).filter(Boolean))].join(', ');
   if (data.isEmpty && !myTasks && !entry) return null;
 
   const openItem = (it) => {
@@ -48,11 +51,20 @@ export const TodaySummary = () => {
       {myTasks > 0 && (
         <button
           onClick={() => { setNavFocus({ type: 'myTasks' }); setActiveTab('tasks'); }}
-          className="min-h-[56px] px-4 py-2 rounded-2xl bg-card-bg border border-outline-variant flex items-center gap-3 text-left active:scale-[0.98]"
+          className={`min-h-[56px] px-4 py-2 rounded-2xl border flex items-center gap-3 text-left active:scale-[0.98] ${fresh.length ? 'bg-primary-container text-on-primary-container border-primary/40' : 'bg-card-bg text-on-surface border-outline-variant'}`}
         >
-          <SquareKanban className="w-6 h-6 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span className="flex-1 min-w-0 text-base font-bold text-on-surface">
-            {myTasks} {plural(myTasks, 'můj úkol', 'moje úkoly', 'mých úkolů')} k dodělání
+          <SquareKanban className={`w-6 h-6 shrink-0 ${fresh.length ? '' : 'text-amber-600 dark:text-amber-400'}`} />
+          <span className="flex-1 min-w-0">
+            <span className="block text-base font-bold">
+              {fresh.length
+                ? `${fresh.length} ${plural(fresh.length, 'nový úkol', 'nové úkoly', 'nových úkolů')}${freshFrom ? ` od ${freshFrom}` : ''}`
+                : `${myTasks} ${plural(myTasks, 'můj úkol', 'moje úkoly', 'mých úkolů')} k dodělání`}
+            </span>
+            {fresh.length > 0 && (
+              <span className="block text-sm opacity-90 truncate">
+                {fresh.length === 1 ? fresh[0].title : `Celkem ${myTasks} ${plural(myTasks, 'můj úkol', 'moje úkoly', 'mých úkolů')} k dodělání`}
+              </span>
+            )}
           </span>
           <ChevronRight className="w-5 h-5 shrink-0 text-outline" />
         </button>

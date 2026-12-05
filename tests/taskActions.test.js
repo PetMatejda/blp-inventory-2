@@ -37,6 +37,21 @@ describe('úkoly – akce', () => {
     expect(tasks()[0]).toMatchObject({ title: 'B', note: 'pozn.', assigneeName: 'Jarda', status: 'TODO' });
   });
 
+  it('giving a task to somebody is new for them until their board marks it seen', () => {
+    const { task } = actions.createTask({ title: 'A', assigneeUid: 'j', assigneeName: 'Jarda', dueDate: '2026-12-10' });
+    expect(tasks()[0]).toMatchObject({ dueDate: '2026-12-10', assignedByUid: 'me', assignedByName: 'Petr', assigneeSeenAt: '' });
+    expect(actions.markAssignedSeen()).toEqual([]); // I am not the assignee
+    user = { id: 'j', name: 'Jarda' };
+    expect(actions.markAssignedSeen()).toEqual([task.id]);
+    expect(tasks()[0].assigneeSeenAt).toBeTruthy();
+    expect(actions.markAssignedSeen()).toEqual([]);
+    // Taking it over myself is not news; giving it on is.
+    actions.updateTask(task.id, { title: 'A', assigneeUid: 'j', assigneeName: 'Jarda' });
+    expect(tasks()[0].assigneeSeenAt).toBeTruthy();
+    actions.updateTask(task.id, { title: 'A', assigneeUid: 'me', assigneeName: 'Petr' });
+    expect(tasks()[0]).toMatchObject({ assignedByUid: 'j', assigneeSeenAt: '', dueDate: '' });
+  });
+
   it('only the author deletes; delete can be undone', () => {
     const { task } = actions.createTask({ title: 'A' });
     user = { id: 'other', name: 'Jarda' };

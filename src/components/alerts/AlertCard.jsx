@@ -1,8 +1,8 @@
 import React from 'react';
-import { Truck, Warehouse, PackageCheck, ChevronRight } from 'lucide-react';
+import { Truck, Warehouse, PackageCheck, SquareKanban, ChevronRight } from 'lucide-react';
 import { ALERT_GROUPS } from '../../domain/alerts';
 
-export const GROUP_ICON = { vehicles: Truck, stock: Warehouse, jobs: PackageCheck };
+export const GROUP_ICON = { vehicles: Truck, stock: Warehouse, jobs: PackageCheck, tasks: SquareKanban };
 
 export const SEVERITY = {
   critical: {

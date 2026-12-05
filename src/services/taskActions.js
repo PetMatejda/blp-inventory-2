@@ -1,7 +1,7 @@
 // Úkoly (collection `tasks`): create, edit, move between columns, delete.
 // Rules: src/domain/tasks.js. No audit entries – a task moves often and keeps
 // who/when on itself (createdBy, statusAt, doneBy…); the audit log stays for gear.
-import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch } from '../domain/tasks.js';
+import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe } from '../domain/tasks.js';
 
 /** @param getUser () => { id, name, email } of the signed-in person */
 export function createTaskActions({ repo, getState, getUser }) {
@@ -18,9 +18,12 @@ export function createTaskActions({ repo, getState, getUser }) {
       if (error) return { error };
       const id = repo.newId('tasks');
       const ts = now();
+      const fields = cleanTask(input);
       const task = {
         id,
-        ...cleanTask(input),
+        ...fields,
+        assignedAt: '', assignedByUid: '', assignedByName: '', assigneeSeenAt: '',
+        ...assignPatch('', fields.assigneeUid, user, ts),
         status: 'TODO',
         statusAt: ts,
         createdAt: ts,
@@ -41,7 +44,9 @@ export function createTaskActions({ repo, getState, getUser }) {
       if (!old) return { error: 'Úkol už neexistuje.' };
       const error = validateTask(input);
       if (error) return { error };
-      const patch = { ...cleanTask(input), updatedAt: now(), updatedBy: user?.name || '' };
+      const fields = cleanTask(input);
+      const ts = now();
+      const patch = { ...fields, ...assignPatch(old.assigneeUid, fields.assigneeUid, user, ts), updatedAt: ts, updatedBy: user?.name || '' };
       repo.update('tasks', id, patch);
       return { task: { ...old, ...patch } };
     },
@@ -58,6 +63,15 @@ export function createTaskActions({ repo, getState, getUser }) {
       if (!patch) return null;
       repo.update('tasks', id, patch);
       return { status: patch.status, undo: () => repo.update('tasks', id, undoPatch(old, now(), getUser())) };
+    },
+
+    /** I have seen the tasks others gave me (the board was open): the "nové" mark goes away. */
+    markAssignedSeen() {
+      const user = getUser();
+      const fresh = newForMe(all(), user?.id);
+      const ts = now();
+      for (const t of fresh) repo.update('tasks', t.id, { assigneeSeenAt: ts });
+      return fresh.map((t) => t.id);
     },
 
     /** Only the author may delete (rules check it too). Returns { error } or { task } for undo. */

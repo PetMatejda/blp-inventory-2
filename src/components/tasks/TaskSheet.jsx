@@ -1,6 +1,6 @@
 // New task / task detail: what, a note, who does it, an optional job.
 import React, { useState } from 'react';
-import { Check, Plus, Trash2, Link2, Users } from 'lucide-react';
+import { Check, Plus, Trash2, Link2, Users, CalendarClock, X } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { Sheet, useDialogs } from '../common/Dialogs';
 import { Field, inputCls, SheetButtons } from '../common/FormField';
@@ -25,6 +25,7 @@ export const TaskSheet = ({ task, onClose }) => {
     assigneeUid: task?.assigneeUid || '',
     assigneeName: task?.assigneeName || '',
     jobId: task?.jobId || '',
+    dueDate: task?.dueDate || '',
     status: TASK_STATUSES.includes(task?.status) ? task.status : 'TODO',
   }));
   const oldStatus = TASK_STATUSES.includes(task?.status) ? task.status : 'TODO';
@@ -117,6 +118,20 @@ export const TaskSheet = ({ task, onClose }) => {
             </div>
           </div>
         )}
+
+        <div>
+          <Field label="Termín" icon={CalendarClock}>
+            <input type="date" className={inputCls} value={form.dueDate} onChange={(e) => set({ dueDate: e.target.value })} />
+          </Field>
+          {form.dueDate ? (
+            <button type="button" onClick={() => set({ dueDate: '' })}
+              className="mt-1.5 h-11 px-3 rounded-xl border border-outline-variant bg-surface-container text-on-surface text-sm font-semibold flex items-center gap-1.5 active:scale-95">
+              <X className="w-4 h-4" /> Bez termínu
+            </button>
+          ) : (
+            <p className="text-sm text-on-surface-variant mt-1.5">Nepovinné. Po termínu se úkol objeví v Upozornění.</p>
+          )}
+        </div>
 
         <Field label="Zakázka" icon={Link2}>
           <select className={inputCls} value={form.jobId} onChange={(e) => set({ jobId: e.target.value })}>

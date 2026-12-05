@@ -34,6 +34,20 @@ describe('upozornění', () => {
     expect(alertCounts(alerts)).toEqual({ critical: 2, warning: 3, info: 1, urgent: 5, total: 6 });
   });
 
+  it('tasks after the deadline: mine and nobody’s are urgent, the ones I gave away a warning', () => {
+    const tasks = [
+      { id: 't1', title: 'Nabít V-mount', status: 'TODO', dueDate: '2026-11-12', assigneeUid: 'me', createdBy: 'x' },
+      { id: 't2', title: 'Objednat gaffu', status: 'DOING', dueDate: '2026-11-14', assigneeUid: 'j', assigneeName: 'Jarda', createdBy: 'me' },
+      { id: 't3', title: 'Cizí', status: 'TODO', dueDate: '2026-11-01', assigneeUid: 'j', createdBy: 'x' },
+      { id: 't4', title: 'Včas', status: 'TODO', dueDate: '2026-11-15', assigneeUid: 'me' },
+    ];
+    const alerts = buildAlerts({ tasks, uid: 'me' }, TODAY);
+    expect(alerts).toEqual([
+      expect.objectContaining({ id: 'task-t1', group: 'tasks', severity: 'critical', detail: 'Úkol 3 dny po termínu – je na mně', target: { tab: 'tasks', taskId: 't1' } }),
+      expect.objectContaining({ id: 'task-t2', severity: 'warning', detail: 'Úkol 1 den po termínu – má ho Jarda' }),
+    ]);
+  });
+
   it('nothing to report', () => {
     expect(buildAlerts({}, TODAY)).toEqual([]);
   });

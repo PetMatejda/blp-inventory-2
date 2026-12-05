@@ -5,7 +5,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, User, ChevronDown, ClipboardList } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { TASK_STATUSES, TASK_META, groupTasks } from '../../domain/tasks';
+import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe } from '../../domain/tasks';
+import { isoDate } from '../../domain/attendance';
 import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
 
@@ -26,7 +27,7 @@ const useMedia = (q) => {
 };
 
 export const TasksScreen = () => {
-  const { tasks, currentUser, jobs, moveTask, navFocus, setNavFocus } = useInventory();
+  const { tasks, currentUser, jobs, moveTask, markAssignedSeen, navFocus, setNavFocus } = useInventory();
   const { toast } = useDialogs();
   const uid = currentUser?.id || '';
   const desktop = useMedia(DESKTOP);
@@ -37,6 +38,25 @@ export const TasksScreen = () => {
   const [showAllDone, setShowAllDone] = useState(false);
   const [sheet, setSheet] = useState(null); // { task } | { task: null } for new
   const [dropCol, setDropCol] = useState(null);
+  const today = isoDate(new Date());
+
+  // Tasks somebody gave me since my last visit: marked "Nové" during this visit,
+  // and stored as seen so Přehled stops announcing them.
+  const [fresh, setFresh] = useState(() => new Set());
+  const unseen = newForMe(tasks, uid).length;
+  useEffect(() => {
+    if (!unseen) return;
+    const ids = markAssignedSeen();
+    if (ids.length) setFresh((old) => new Set([...old, ...ids]));
+  }, [unseen, markAssignedSeen]);
+
+  // From Upozornění: open the task the alert is about.
+  useEffect(() => {
+    if (navFocus?.type !== 'task') return;
+    const task = tasks.find((t) => t.id === navFocus.id);
+    if (task) setSheet({ task });
+    setNavFocus(null);
+  }, [navFocus, tasks, setNavFocus]);
 
   // From Přehled › "Moje úkoly": only for this visit, the saved choice stays as it was.
   useEffect(() => {
@@ -110,9 +130,12 @@ export const TasksScreen = () => {
                   <p className="text-sm text-on-surface-variant px-1 pb-1">{status === 'DOING' ? 'Nikdo na ničem nedělá.' : status === 'DONE' ? 'Zatím nic hotového.' : 'Nic nečeká.'}</p>
                 )}
                 {list.map((t) => (
-                  <TaskCard key={t.id} task={t} uid={uid} jobName={jobName(t.jobId)} draggable={desktop}
+                  <TaskCard key={t.id} task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop}
                     onOpen={(task) => setSheet({ task })} onMove={move} />
                 ))}
+                {status === 'DONE' && showAllDone && (
+                  <p className="text-sm text-on-surface-variant px-1">Hotové starší než {DONE_LOAD_DAYS} dní se už nezobrazují.</p>
+                )}
                 {status === 'DONE' && (cols.doneHidden > 0 || showAllDone) && (
                   <button onClick={() => setShowAllDone((v) => !v)}
                     className="h-11 text-sm font-semibold text-primary flex items-center justify-center gap-1">

@@ -16,9 +16,10 @@
 //   { __remove: [...] } → arrayRemove(...)
 import {
   db, doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch,
-  query, orderBy, limit, where, waitForPendingWrites, increment, arrayUnion, arrayRemove,
+  query, orderBy, limit, where, or, waitForPendingWrites, increment, arrayUnion, arrayRemove,
 } from './firebase.js';
 import { previousWeekId } from '../domain/gameScores.js';
+import { DONE_LOAD_DAYS } from '../domain/tasks.js';
 
 export const COLLECTIONS = [
   'jobs', 'jobItems', 'catalog', 'consumables', 'auditLogs',
@@ -55,6 +56,8 @@ const sourceFor = (col) => {
   if (col === 'attendance') return query(ref, where('date', '>=', daysAgoIso(ATTENDANCE_DAYS)));
   // Last week, this week and the all-time records ('all' sorts after every '2026-W47').
   if (col.endsWith('Scores')) return query(ref, where('week', '>=', previousWeekId(daysAgoIso(0))));
+  // Open tasks (doneAt is '' until a task is finished) and the ones finished in the last month.
+  if (col === 'tasks') return query(ref, or(where('doneAt', '==', ''), where('doneAt', '>=', daysAgoIso(DONE_LOAD_DAYS))));
   return ref;
 };
 
