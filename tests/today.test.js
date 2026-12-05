@@ -12,14 +12,15 @@ describe('Přehled › Dnes', () => {
       { uid: 'other', date: FRIDAY, type: 'SKLAD', from: '08:00', to: '16:00' },
     ];
     const r = buildToday({ today: FRIDAY, uid: 'me', attendance });
-    expect(r.attendance).toEqual({ date: FRIDAY, defaults: { from: '07:00', to: '15:30', type: 'RIGGING' } });
+    expect(r.attendance).toEqual({ date: FRIDAY, defaults: { from: '07:00', to: '15:30', type: 'RIGGING' }, optional: false });
     expect(r.isEmpty).toBe(false);
   });
 
-  it('does not ask when today is filled in, on a weekend or when signed out', () => {
+  it('does not ask when today is filled in or when signed out; on a weekend it only offers', () => {
     const filled = [{ uid: 'me', date: FRIDAY, type: 'SKLAD', from: '08:00', to: '16:00' }];
     expect(buildToday({ today: FRIDAY, uid: 'me', attendance: filled }).attendance).toBeNull();
-    expect(buildToday({ today: SATURDAY, uid: 'me' }).attendance).toBeNull();
+    expect(buildToday({ today: SATURDAY, uid: 'me' }).attendance).toMatchObject({ date: SATURDAY, optional: true });
+    expect(buildToday({ today: SATURDAY, uid: 'me', attendance: [{ uid: 'me', date: SATURDAY, type: 'SKLAD', from: '08:00', to: '16:00' }] }).attendance).toBeNull();
     expect(buildToday({ today: FRIDAY, uid: null }).attendance).toBeNull();
     expect(buildToday({ today: SATURDAY, uid: 'me' }).isEmpty).toBe(true);
   });

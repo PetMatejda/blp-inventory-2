@@ -8,12 +8,15 @@ import { AlertCard, SEVERITY } from './AlertCard';
 /**
  * Dashboard card: the most urgent alerts (critical + soon), max. 3, and a link
  * to the full list. Hidden when nothing is urgent — info alone does not nag.
+ * What Přehled already shows elsewhere (`home: false`: attendance, my overdue
+ * tasks) is left out here; the bell still has it.
  */
 export const AlertsSummary = () => {
   const { alerts, openTarget, setActiveTab } = useInventory();
-  const counts = alertCounts(alerts);
+  const here = alerts.filter((a) => a.home !== false);
+  const counts = alertCounts(here);
   if (!counts.urgent) return null;
-  const top = alerts.filter((a) => a.severity !== 'info').slice(0, 3);
+  const top = here.filter((a) => a.severity !== 'info').slice(0, 3);
   const more = counts.total - top.length;
 
   return (

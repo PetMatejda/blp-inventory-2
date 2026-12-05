@@ -1,10 +1,17 @@
 // "Upozornění": everything that needs someone's attention, from all parts of the app.
 // Pure function over the live data; the UI groups by severity and opens `target`.
 //
+// One thing is dealt with in one place and gets louder only when it burns:
+//   - STK / vignette that comes up is a card on the task board (vehicleTasks);
+//     the bell speaks up in the last week or after the deadline, and goes quiet
+//     ('info') once somebody has taken the task.
+//   - `home: false` = already shown elsewhere on Přehled (attendance chips,
+//     Moje úkoly), so the Upozornění block there leaves it out.
+//
 // severity: 'critical' (act now) | 'warning' (soon) | 'info' (good to know)
 // target:   where a tap leads — { tab: 'vehicles', vehicleId } | { tab: 'catalog', warehouseTab, catalogId? }
 //           | { tab: 'packing', jobId } | { tab: 'tasks', taskId } | { tab: 'personal' }
-import { vehicleAlerts } from './vehicles.js';
+import { vehicleAlerts, DEADLINES } from './vehicles.js';
 import { plural } from './labels.js';
 import { overdueTasks } from './tasks.js';
 import { missingDays } from './attendance.js';
@@ -20,16 +27,19 @@ export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], 
   const alerts = [];
   const nameOf = (id) => catalog.find((c) => c.id === id)?.name || id;
 
-  // Vehicles: STK and motorway vignette.
+  // Vehicles: STK and motorway vignette, only in the last week or after the deadline.
   for (const v of vehicles) {
     if (v.active === false) continue;
     for (const s of vehicleAlerts(v, today)) {
+      if (s.level === 'warn') continue; // a card on the task board is enough for now
+      const key = `vehicle-${v.id}-${s.kind}-${v[DEADLINES[s.kind].field]}`;
+      const taken = tasks.find((t) => t.sourceKey === key && t.status !== 'DONE');
       alerts.push({
         id: `vehicle-${v.id}-${s.kind}`,
         group: 'vehicles',
-        severity: s.level === 'warn' ? 'warning' : 'critical',
+        severity: taken ? 'info' : 'critical',
         title: `${v.name} ${v.plate}`,
-        detail: s.text,
+        detail: taken ? `${s.text} – řeší ${taken.assigneeName || 'někdo z týmu'}` : s.text,
         sortKey: s.days,
         target: { tab: 'vehicles', vehicleId: v.id },
       });
@@ -97,6 +107,7 @@ export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], 
       title: task.title,
       detail: `Úkol ${days} ${plural(days, 'den', 'dny', 'dní')} po termínu – ${who}`,
       sortKey: -days,
+      home: task.assigneeUid !== uid || !uid, // mine are red in Moje úkoly on Přehled
       target: { tab: 'tasks', taskId: task.id },
     });
   }
@@ -109,6 +120,7 @@ export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], 
       title: `Chybí docházka za ${missing.length} ${plural(missing.length, 'den', 'dny', 'dní')}`,
       detail: `${missing.map(fmtDay).join(', ')} – doplň v Osobní`,
       sortKey: -missing.length,
+      home: false, // Přehled has the day chips right on top
       target: { tab: 'personal' },
     });
   }

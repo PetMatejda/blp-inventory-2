@@ -140,3 +140,17 @@ describe('kalendář jobů', () => {
     expect(validateCalendar({})).toMatch(/projects/);
   });
 });
+
+describe('docházka › povinná od roku 2027', () => {
+  it('reminds everybody of days from 1 Jan 2027, nobody of the days before', async () => {
+    const { missingDays, MANDATORY_FROM } = await import('../src/domain/attendance.js');
+    expect(MANDATORY_FROM).toBe('2027-01-01');
+    // Friday 8 Jan 2027: 1 Jan is a holiday, so the workdays are Mon 4 – Thu 7.
+    expect(missingDays([], 'new', '2027-01-08')).toEqual(['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07']);
+    expect(missingDays([{ uid: 'new', date: '2027-01-05' }], 'new', '2027-01-08')).toEqual(['2027-01-04', '2027-01-06', '2027-01-07']);
+    // Monday 4 Jan: the last days of December are not asked from a newcomer.
+    expect(missingDays([], 'new', '2027-01-04')).toEqual([]);
+    // Still voluntary in 2026.
+    expect(missingDays([], 'new', '2026-12-11')).toEqual([]);
+  });
+});

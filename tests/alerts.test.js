@@ -23,7 +23,7 @@ describe('upozornění', () => {
     const alerts = buildAlerts(data, TODAY);
     expect(alerts.map((a) => a.id)).toEqual([
       'vehicle-a-stk', 'missing-k1',
-      'vehicle-b-vignette', 'service-k2', 'damaged-j1',
+      'service-k2', 'damaged-j1', // the vignette due in 16 days is only a card in Úkoly
       'stocktake-s1',
     ]);
     expect(alerts[0]).toMatchObject({ severity: 'critical', detail: 'STK propadlá před 5 dny', target: { tab: 'vehicles', vehicleId: 'a' } });
@@ -31,7 +31,20 @@ describe('upozornění', () => {
     expect(alerts.find((a) => a.id === 'service-k2')).toMatchObject({ detail: 'V servisu: 2 ks (240)', target: { warehouseTab: 'stock', catalogId: 'k2' } });
     expect(alerts.find((a) => a.id === 'damaged-j1').detail).toBe('1 položka se závadou: Tuba 5x2');
     expect(alerts.find((a) => a.id === 'stocktake-s1').detail).toBe('Zahájil(a) Petr');
-    expect(alertCounts(alerts)).toEqual({ critical: 2, warning: 3, info: 1, urgent: 5, total: 6 });
+    expect(alertCounts(alerts)).toEqual({ critical: 2, warning: 2, info: 1, urgent: 4, total: 5 });
+  });
+
+  it('a vehicle deadline somebody took is only a quiet note with the name', () => {
+    const tasks = [
+      { id: 't1', title: 'STK Sprinter', status: 'DOING', sourceKey: 'vehicle-a-stk-2026-11-10', assigneeUid: 'j', assigneeName: 'Jarda' },
+      { id: 't2', title: 'Stará STK', status: 'DONE', sourceKey: 'vehicle-b-vignette-2026-11-20', assigneeName: 'Petr' },
+    ];
+    const vehicles = [data.vehicles[0], { id: 'b', name: 'Viano', plate: '6P7 1711', vignetteDue: '2026-11-20' }];
+    const alerts = buildAlerts({ vehicles, tasks, uid: 'me' }, TODAY);
+    expect(alerts.find((a) => a.id === 'vehicle-a-stk')).toMatchObject({ severity: 'info', detail: 'STK propadlá před 5 dny – řeší Jarda' });
+    // 5 days left and the finished task does not count: it speaks up.
+    expect(alerts.find((a) => a.id === 'vehicle-b-vignette')).toMatchObject({ severity: 'critical' });
+    expect(alertCounts(alerts).urgent).toBe(1);
   });
 
   it('tasks after the deadline: mine and nobody’s are urgent, the ones I gave away a warning', () => {
@@ -46,6 +59,8 @@ describe('upozornění', () => {
       expect.objectContaining({ id: 'task-t1', group: 'tasks', severity: 'critical', detail: 'Úkol 3 dny po termínu – je na mně', target: { tab: 'tasks', taskId: 't1' } }),
       expect.objectContaining({ id: 'task-t2', severity: 'warning', detail: 'Úkol 1 den po termínu – má ho Jarda' }),
     ]);
+    // Přehled shows my own tasks in Moje úkoly, so only the other one stays in its Upozornění.
+    expect(alerts.map((a) => a.home)).toEqual([false, true]);
   });
 
   it('nothing to report', () => {
@@ -63,6 +78,7 @@ describe('Upozornění › docházka', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ severity: 'warning', title: 'Chybí docházka za 2 dny', target: { tab: 'personal' } });
     expect(mine[0].detail).toContain('St 2. 12., Pá 4. 12.');
+    expect(mine[0].home).toBe(false);
     expect(buildAlerts({ attendance, uid: 'new' }, '2026-12-05').filter((a) => a.group === 'attendance')).toEqual([]);
   });
 });

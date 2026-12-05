@@ -8,6 +8,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { Sheet, useDialogs } from '../common/Dialogs';
 import { Field, inputCls, SheetButtons } from '../common/FormField';
 import { EntrySheet } from './EntrySheet';
+import { MANDATORY_FROM as VOLUNTARY_UNTIL } from '../../domain/attendance';
 import { GameCard } from '../game/GameCard';
 import {
   typeOf, hoursOf, monthSummary, teamMonth, daysOfMonth, isWorkday, isoDate, defaultTimes, fmtHours, fmtDays,
@@ -16,7 +17,6 @@ import { buildAgenda } from '../../domain/productionCalendar';
 import { plural } from '../../domain/labels';
 import { fmtDay, fmtDayLong, fmtMonth, weekdayIndex, shiftMonth } from './dates';
 
-const VOLUNTARY_UNTIL = '2027-01-01';
 const signed = (h) => `${h > 0 ? '+' : h < 0 ? '−' : ''}${fmtHours(Math.abs(h))}`;
 
 const MonthNav = ({ value, onChange }) => (

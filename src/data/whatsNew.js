@@ -8,6 +8,13 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-09',
+    items: [
+      { icon: 'bell', color: '#06b6d4', title: 'Míň upozornění', text: 'STK a známky jsou v Úkolech. Zvonek se ozve až týden před termínem a ztichne, když si to někdo vezme.' },
+      { icon: 'clock', color: '#10b981', title: 'Docházka i o víkendu', text: 'Pracuješ v sobotu nebo ve svátek? Přehled nabídne zápis. Od 1. 1. 2027 se chybějící dny připomenou všem.' },
+    ],
+  },
+  {
     version: '2026-12-08',
     items: [
       { icon: 'cart', color: '#10b981', title: 'Nákup je v Úkolech', text: 'Když něco došlo, je v K udělání karta Nákup. Klepnutím otevřeš seznam, „Vezmu si to“ = jedeš ty.' },

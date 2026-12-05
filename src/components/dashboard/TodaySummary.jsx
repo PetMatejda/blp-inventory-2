@@ -63,7 +63,7 @@ export const TodaySummary = () => {
         </div>
       </div>
 
-      {data.attendance && (
+      {data.attendance && !data.attendance.optional && (
         <button
           onClick={() => fill(data.attendance)}
           className="min-h-[56px] px-4 py-2 rounded-2xl bg-primary-container text-on-primary-container border border-primary/30 flex items-center gap-3 text-left active:scale-[0.98]"
@@ -74,6 +74,16 @@ export const TodaySummary = () => {
             <span className="block text-sm opacity-90">{data.attendance.defaults.from}–{data.attendance.defaults.to} · upravíte před uložením</span>
           </span>
           <ChevronRight className="w-5 h-5 shrink-0" />
+        </button>
+      )}
+      {data.attendance?.optional && (
+        <button
+          onClick={() => fill(data.attendance)}
+          className="min-h-[44px] px-3 py-1.5 rounded-xl border border-outline-variant bg-card-bg text-on-surface flex items-center gap-2 text-left text-sm active:bg-surface-container"
+        >
+          <Clock className="w-4 h-4 text-primary shrink-0" />
+          <span className="flex-1 min-w-0"><span className="font-semibold">Pracuješ dnes?</span> Zapsat docházku</span>
+          <ChevronRight className="w-4 h-4 text-outline shrink-0" />
         </button>
       )}
 

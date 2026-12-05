@@ -181,20 +181,26 @@ export function defaultTimes(records) {
 export const fmtHours = (h) => `${(Math.round(h * 10) / 10).toLocaleString('cs-CZ')} h`;
 export const fmtDays = (d) => (Math.round(d * 10) / 10).toLocaleString('cs-CZ');
 
+/** Until this day writing attendance is voluntary; from it on it is the only record. */
+export const MANDATORY_FROM = '2027-01-01';
+
 /** How many days back a missing attendance record is still mentioned (Přehled, Upozornění). */
 export const MISSING_DAYS = 7;
 
 /**
  * Workdays of the last `daysBack` days (today not included) without my record.
- * Only for people who already keep attendance here, and never before their
- * first record – nobody is asked to fill in history.
+ * While it is voluntary: only for people who already keep attendance here, and
+ * never before their first record – nobody is asked to fill in history.
+ * From MANDATORY_FROM: for everybody, from that day on.
  * @returns string[] dates YYYY-MM-DD, oldest first
  */
 export function missingDays(records = [], uid = '', today = isoDate(new Date()), daysBack = MISSING_DAYS) {
   if (!uid) return [];
   const mine = records.filter((r) => r.uid === uid);
   const filled = new Set(mine.map((r) => r.date));
-  const first = mine.reduce((min, r) => (r.date && r.date < min ? r.date : min), today);
+  // The day after which days count: my first record, or (once it is mandatory) New Year's Eve.
+  const beforeMandatory = today >= MANDATORY_FROM ? '2026-12-31' : today;
+  const first = mine.reduce((min, r) => (r.date && r.date < min ? r.date : min), beforeMandatory);
   const out = [];
   for (let i = daysBack; i >= 1; i -= 1) {
     const d = new Date(`${today}T12:00:00`);

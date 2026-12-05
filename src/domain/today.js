@@ -20,7 +20,7 @@ const shiftIso = (iso, n) => {
 
 /**
  * @returns {{
- *   attendance: null | { date, defaults },   // today is a workday and I have no record yet
+ *   attendance: null | { date, defaults, optional }, // I have no record for today; optional = weekend / holiday
  *   missing: [{ date, defaults }],            // past workdays (last week) without my record
  *   agenda: [{ date, isToday, items, more }],  // today and tomorrow from the calendar + app jobs
  *   week: [{ date, isToday, off, count, colors }], // the next 7 days: how much happens
@@ -31,7 +31,8 @@ export function buildToday({ today, uid, attendance = [], calendar = null, jobs 
   const mine = uid ? attendance.filter((r) => r.uid === uid) : [];
   const filled = new Set(mine.map((r) => r.date));
   const defaults = defaultTimes(mine);
-  const attendanceTile = uid && isWorkday(today) && !filled.has(today) ? { date: today, defaults } : null;
+  // On a weekend or holiday people work too: a smaller offer instead of the big tile.
+  const attendanceTile = uid && !filled.has(today) ? { date: today, defaults, optional: !isWorkday(today) } : null;
 
   // Past days without my record (rules: missingDays in attendance.js).
   const missing = missingDays(attendance, uid, today).map((date) => ({ date, defaults }));
@@ -52,7 +53,7 @@ export function buildToday({ today, uid, attendance = [], calendar = null, jobs 
     more: Math.max(0, items.length - AGENDA_LIMIT),
   }));
 
-  return { attendance: attendanceTile, missing, agenda, week, isEmpty: !attendanceTile && !missing.length && agenda.length === 0 };
+  return { attendance: attendanceTile, missing, agenda, week, isEmpty: (!attendanceTile || attendanceTile.optional) && !missing.length && agenda.length === 0 };
 }
 
 const day = (iso) => String(iso || '').slice(0, 10);
