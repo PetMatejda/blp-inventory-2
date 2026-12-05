@@ -3,10 +3,10 @@
 // cards are dragged between them. Up / down in a column = priority (the grip on
 // a card, or dropping the card on its place). Rules: src/domain/tasks.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, User, ChevronDown, ClipboardList } from 'lucide-react';
+import { User, ChevronDown, ClipboardList, SquareKanban } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, vehicleTasks, shoppingTasks, withLiveShopping, isShoppingTask } from '../../domain/tasks';
+import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, autoCards, withLiveShopping, isShoppingTask } from '../../domain/tasks';
 import { isoDate } from '../../domain/attendance';
 import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
@@ -29,7 +29,7 @@ const useMedia = (q) => {
 };
 
 export const TasksScreen = () => {
-  const { tasks, vehicles, shopping, setActiveTab, currentUser, jobs, createTask, moveTask, reorderTask, openTarget, markAssignedSeen, navFocus, setNavFocus } = useInventory();
+  const { tasks, vehicles, shopping, taskAutoOrder, setActiveTab, currentUser, jobs, createTask, moveTask, reorderTask, openTarget, markAssignedSeen, navFocus, setNavFocus } = useInventory();
   const { toast } = useDialogs();
   const uid = currentUser?.id || '';
   const desktop = useMedia(DESKTOP);
@@ -74,14 +74,17 @@ export const TasksScreen = () => {
     try { localStorage.setItem(ONLY_MINE_KEY, next ? '1' : '0'); } catch { /* private mode */ }
   };
 
+  // The shopping list (one card) and STK / vignettes that run out wait in
+  // "K udělání" until somebody takes them; they can be moved up and down too.
+  const auto = useMemo(
+    () => autoCards({ vehicles, shopping, tasks, today, autoOrder: taskAutoOrder }),
+    [vehicles, shopping, tasks, today, taskAutoOrder],
+  );
   const cols = useMemo(() => {
-    const c = groupTasks(tasks, { uid, onlyMine, showAllDone });
+    const c = groupTasks(tasks, { uid, onlyMine, showAllDone, auto });
     const live = (list) => list.map((t) => withLiveShopping(t, shopping));
-    // The shopping list (one card) and STK / vignettes that run out wait on top
-    // of "K udělání" until somebody takes them.
-    const auto = onlyMine ? [] : [...shoppingTasks(shopping, tasks), ...vehicleTasks(vehicles, tasks, today)];
-    return { ...c, TODO: [...auto, ...live(c.TODO)], DOING: live(c.DOING) };
-  }, [tasks, vehicles, shopping, today, uid, onlyMine, showAllDone]);
+    return { ...c, TODO: live(c.TODO), DOING: live(c.DOING) };
+  }, [tasks, shopping, auto, uid, onlyMine, showAllDone]);
   const jobName = (id) => (id ? jobs.find((j) => j.id === id)?.name || '' : '');
 
   const move = (task, dir) => {
@@ -117,12 +120,12 @@ export const TasksScreen = () => {
     onEnd: (task, y) => {
       const m = y === null ? null : placeAt(task, y);
       setMark(null);
-      if (m) reorderTask(task.id, m.id, m.after);
+      if (m) reorderTask(task.id, m.id, m.after, auto);
     },
     onNudge: (task, step) => {
       const list = cols[task.status] || [];
       const other = list[list.findIndex((t) => t.id === task.id) + step];
-      if (other) reorderTask(task.id, other.id, step > 0);
+      if (other) reorderTask(task.id, other.id, step > 0, auto);
     },
     onDragId: (id) => { dragId.current = id; if (!id) setMark(null); },
   };
@@ -136,11 +139,12 @@ export const TasksScreen = () => {
 
   const total = cols.TODO.length + cols.DOING.length + cols.DONE.length;
 
+  const cardById = (id) => tasks.find((t) => t.id === id) || auto.find((t) => t.id === id);
   const dropProps = (status) => (desktop ? {
     onDragOver: (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      const dragged = tasks.find((t) => t.id === dragId.current);
+      const dragged = cardById(dragId.current);
       // In its own column the card changes place; in another one it changes status.
       if (dragged && dragged.status === status && status !== 'DONE') { setDropCol(null); showMark(placeAt(dragged, e.clientY)); }
       else { setDropCol(status); showMark(null); }
@@ -150,7 +154,7 @@ export const TasksScreen = () => {
       e.preventDefault();
       setDropCol(null);
       const id = e.dataTransfer.getData('text/task-id');
-      const task = tasks.find((t) => t.id === id);
+      const task = cardById(id);
       if (!task) return;
       if (task.status !== status) move(task, status);
       else if (status !== 'DONE') reorder.onEnd(task, e.clientY);
@@ -160,13 +164,12 @@ export const TasksScreen = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-4 flex flex-col gap-3 pb-28">
-      <div className="flex gap-2">
-        <button onClick={() => setSheet({ task: null })}
-          className="flex-1 min-w-0 h-12 px-3 rounded-xl border border-outline-variant bg-surface-container text-on-surface-variant text-base flex items-center gap-2 text-left active:scale-[0.99]">
-          <Plus className="w-5 h-5 text-secondary shrink-0" /> <span className="truncate">Nový úkol…</span>
-        </button>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-on-surface flex items-center gap-2">
+          <SquareKanban className="w-6 h-6 text-primary" /> Úkoly
+        </h1>
         <button onClick={toggleOnlyMine} aria-pressed={onlyMine}
-          className={`h-12 px-3 rounded-xl border text-sm font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 ${onlyMine ? 'bg-primary-container text-on-primary-container border-primary/40' : 'bg-surface-container text-on-surface border-outline-variant'}`}>
+          className={`h-11 px-3 rounded-xl border text-sm font-semibold flex items-center gap-1.5 shrink-0 active:scale-95 ${onlyMine ? 'bg-primary-container text-on-primary-container border-primary/40' : 'bg-surface-container text-on-surface border-outline-variant'}`}>
           <User className="w-4 h-4" /> Jen moje
         </button>
       </div>
@@ -194,12 +197,12 @@ export const TasksScreen = () => {
                   <p className="text-sm text-on-surface-variant px-1 pb-1">{status === 'DOING' ? 'Nikdo na ničem nedělá.' : status === 'DONE' ? 'Zatím nic hotového.' : 'Nic nečeká.'}</p>
                 )}
                 {list.map((t) => (
-                  <div key={t.id} data-task-id={t.auto ? undefined : t.id} className="relative">
+                  <div key={t.id} data-task-id={t.id} className="relative">
                     {mark?.id === t.id && (
                       <span aria-hidden="true" className={`absolute inset-x-1 h-1 rounded-full bg-primary z-10 ${mark.after ? '-bottom-1.5' : '-top-1.5'}`} />
                     )}
-                    <TaskCard task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop && !t.auto}
-                      reorder={status !== 'DONE' && !t.auto && list.filter((x) => !x.auto).length > 1 ? reorder : null}
+                    <TaskCard task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop}
+                      reorder={status !== 'DONE' && list.length > 1 ? reorder : null}
                       onOpen={open} onMove={move} />
                   </div>
                 ))}

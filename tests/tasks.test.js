@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   stepStatus, swipeLabel, moveToPatch, validateTask, cleanTask, movePatch, undoPatch, groupTasks, myOpenCount, teamMembers, initials, DONE_DAYS,
-  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks, shoppingTasks, withLiveShopping,
+  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks, shoppingTasks, withLiveShopping, autoCards,
 } from '../src/domain/tasks.js';
 
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -237,5 +237,16 @@ describe('Úkoly › karta Nákup', () => {
     expect(withLiveShopping(task, []).note).toContain('prázdný');
     const other = { id: 'x', status: 'TODO', title: 'Jiný' };
     expect(withLiveShopping(other, shopping)).toBe(other);
+  });
+});
+
+describe('Úkoly › automatické karty v pořadí', () => {
+  it('unplaced cards are on top, a placed card sits where it was put', () => {
+    const tasks = [{ id: 'a', status: 'TODO', createdAt: '2026-11-01', order: 1000 }, { id: 'b', status: 'TODO', createdAt: '2026-11-02' }];
+    const shopping = [{ id: 's', name: 'Kafe', boughtAt: '' }];
+    const ids = (autoOrder) => groupTasks(tasks, { auto: autoCards({ shopping, tasks, today: '2026-12-05', autoOrder }) }).TODO.map((t) => t.id);
+    expect(ids({})).toEqual(['a', 'auto:shopping', 'b']);
+    expect(ids({ shopping: 500 })).toEqual(['auto:shopping', 'a', 'b']);
+    expect(groupTasks(tasks, { onlyMine: true, uid: 'x', auto: autoCards({ shopping, tasks }) }).TODO).toEqual([]);
   });
 });

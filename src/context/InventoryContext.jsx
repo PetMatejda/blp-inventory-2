@@ -28,6 +28,8 @@ const EMPTY_DATA = {
 };
 // Single documents in `meta` used by the Osobní screen.
 const PERSONAL_LINKS_DOC = ['meta', 'personalLinks'];
+// Places given by hand to the automatic cards on the task board (see autoCards in domain/tasks.js).
+const TASK_BOARD_DOC = ['meta', 'taskBoard'];
 const NEWS_SEEN_KEY = 'blp_news_seen';
 const PRODUCTION_CALENDAR_DOC = ['meta', 'productionCalendar'];
 
@@ -86,6 +88,9 @@ export const InventoryProvider = ({ children }) => {
   const [migrationInfo, setMigrationInfo] = useState(null); // full marker (counts) for Settings
   const [themeMode, setThemeMode] = useState('light');
   const [syncNotice, setSyncNotice] = useState(null);
+  const [taskBoard, setTaskBoard] = useState({}); // { autoOrder }
+  const taskBoardRef = useRef({});
+  taskBoardRef.current = taskBoard;
   const [personalLinks, setPersonalLinksState] = useState({}); // { attendanceUrl, calendarUrl }
   const [productionCalendar, setProductionCalendar] = useState(null);
 
@@ -178,6 +183,7 @@ export const InventoryProvider = ({ children }) => {
     repo,
     getState: () => dataRef.current,
     getUser: () => userRef.current,
+    getAutoOrder: () => taskBoardRef.current?.autoOrder || {},
   }), [repo]);
 
   const shoppingActions = useMemo(() => createShoppingActions({
@@ -223,7 +229,8 @@ export const InventoryProvider = ({ children }) => {
       // Osobní: shared links and the production calendar (single documents).
       const offLinks = repo.watchDoc(PERSONAL_LINKS_DOC[0], PERSONAL_LINKS_DOC[1], (d) => setPersonalLinksState(d || {}), () => {});
       const offCalendar = repo.watchDoc(PRODUCTION_CALENDAR_DOC[0], PRODUCTION_CALENDAR_DOC[1], (d) => setProductionCalendar(d), () => {});
-      unsubscribePersonal = () => { offLinks(); offCalendar(); };
+      const offBoard = repo.watchDoc(TASK_BOARD_DOC[0], TASK_BOARD_DOC[1], (d) => setTaskBoard(d || {}), () => {});
+      unsubscribePersonal = () => { offLinks(); offCalendar(); offBoard(); };
 
       // One-time move from the legacy shared document (needs a connection).
       if (navigator.onLine) {
@@ -535,6 +542,7 @@ export const InventoryProvider = ({ children }) => {
         setVehicleActive: vehicleActions.setVehicleActive,
         deleteVehicle: vehicleActions.deleteVehicle,
         tasks,
+        taskAutoOrder: taskBoard.autoOrder,
         team,
         whatsNewPending,
         whatsNew,

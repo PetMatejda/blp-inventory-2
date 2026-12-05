@@ -194,11 +194,12 @@ const daysBefore = (iso, days) => new Date(new Date(iso).getTime() - days * 8640
 
 /**
  * Columns for the board.
- * K udělání and Dělá se: tasks placed by hand first (`order`), then tasks
+ * K udělání and Dělá se: tasks placed by hand first (`order`), then the
+ * automatic cards (`auto`) nobody placed yet, then tasks
  * with a deadline (nearest first), then the oldest / the longest in progress.
  * Hotovo: newest first, only the last DONE_DAYS unless showAllDone.
  */
-export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false } = {}) {
+export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false, auto = [] } = {}) {
   const cols = { TODO: [], DOING: [], DONE: [] };
   const since = daysBefore(nowIso, DONE_DAYS);
   let doneHidden = 0;
@@ -208,9 +209,12 @@ export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Dat
     if (s === 'DONE' && !showAllDone && String(t.doneAt || t.updatedAt || '') < since) { doneHidden += 1; continue; }
     cols[s].push(t);
   }
+  // Automatic cards (shopping, STK…) wait in "K udělání"; they belong to nobody.
+  if (!onlyMine) cols.TODO.push(...auto);
+  const autoFirst = (a, b) => (b.auto ? 1 : 0) - (a.auto ? 1 : 0);
   const by = (field, dir = 1) => (a, b) => dir * String(a[field] || a.createdAt || '').localeCompare(String(b[field] || b.createdAt || ''));
   const byDue = (a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'));
-  cols.TODO.sort((a, b) => byOrder(a, b) || byDue(a, b) || by('createdAt')(a, b));
+  cols.TODO.sort((a, b) => byOrder(a, b) || autoFirst(a, b) || byDue(a, b) || by('createdAt')(a, b));
   cols.DOING.sort((a, b) => byOrder(a, b) || byDue(a, b) || by('statusAt')(a, b));
   cols.DONE.sort(by('doneAt', -1));
   return { ...cols, doneHidden };
@@ -279,6 +283,17 @@ export function shoppingTasks(shopping = [], tasks = []) {
     title: shoppingTitle(count), note: preview, dueDate: '', assigneeUid: '', assigneeName: '', jobId: '',
   }];
 }
+
+/**
+ * All automatic cards for "K udělání", with the place somebody gave them by
+ * hand (`autoOrder`: { [sourceKey]: order }, kept in meta/taskBoard because
+ * the cards themselves are not stored).
+ */
+export function autoCards({ vehicles = [], shopping = [], tasks = [], today, autoOrder = {} } = {}) {
+  return [...shoppingTasks(shopping, tasks), ...vehicleTasks(vehicles, tasks, today)]
+    .map((c) => ({ ...c, order: typeof autoOrder?.[c.sourceKey] === 'number' ? autoOrder[c.sourceKey] : null }));
+}
+export const isAutoId = (id) => String(id || '').startsWith('auto:');
 
 /** A taken shopping task shows what waits on the list now, not what waited when it was taken. */
 export function withLiveShopping(task, shopping = []) {

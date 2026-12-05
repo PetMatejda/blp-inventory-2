@@ -63,3 +63,17 @@ describe('úkoly – akce', () => {
     expect(tasks()).toHaveLength(1);
   });
 });
+
+describe('úkoly – pořadí včetně automatických karet', () => {
+  it('a task can go above an automatic card; the card keeps its place in meta/taskBoard', () => {
+    const { task } = actions.createTask({ title: 'Nabít baterky' });
+    const card = { id: 'auto:shopping', auto: true, sourceKey: 'shopping', status: 'TODO', order: null };
+    expect(actions.reorderTask(task.id, card.id, false, [card])).toBe(true);
+    expect(tasks()[0].order).toBe(1000);
+    // The other way round: the card goes on top, its place is stored in meta.
+    expect(actions.reorderTask(card.id, task.id, false, [card])).toBe(true);
+    expect(mem.all('meta')).toEqual([expect.objectContaining({ id: 'taskBoard', autoOrder: { shopping: 1000 } })]);
+    expect(tasks()[0].order).toBe(2000);
+    expect(actions.reorderTask('auto:nope', task.id, false, [card])).toBe(false);
+  });
+});

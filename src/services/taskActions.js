@@ -1,10 +1,10 @@
 // Úkoly (collection `tasks`): create, edit, move between columns, delete.
 // Rules: src/domain/tasks.js. No audit entries – a task moves often and keeps
 // who/when on itself (createdBy, statusAt, doneBy…); the audit log stays for gear.
-import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe, groupTasks, reorderPatches } from '../domain/tasks.js';
+import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe, groupTasks, reorderPatches, isAutoId } from '../domain/tasks.js';
 
 /** @param getUser () => { id, name, email } of the signed-in person */
-export function createTaskActions({ repo, getState, getUser }) {
+export function createTaskActions({ repo, getState, getUser, getAutoOrder = () => ({}) }) {
   const now = () => new Date().toISOString();
   const all = () => getState().tasks || [];
   const find = (id) => all().find((t) => t.id === id);
@@ -72,14 +72,23 @@ export function createTaskActions({ repo, getState, getUser }) {
      * Priority by position: the task lands before / after `anchorId` in its column.
      * Returns false when nothing changed.
      */
-    reorderTask(id, anchorId, after = false) {
-      const task = find(id);
+    reorderTask(id, anchorId, after = false, auto = []) {
+      // `auto` = the automatic cards on the board now (autoCards); their place is
+      // kept in meta/taskBoard, a task's place on the task itself.
+      const task = isAutoId(id) ? auto.find((c) => c.id === id) : find(id);
       if (!task || task.status === 'DONE') return false;
-      const column = groupTasks(all(), { showAllDone: true })[task.status] || [];
+      const column = groupTasks(all(), { showAllDone: true, auto })[task.status || 'TODO'] || [];
       const patches = reorderPatches(column, id, anchorId, after);
       const ts = now();
       const by = getUser()?.name || '';
-      for (const p of patches) repo.update('tasks', p.id, p.id === id ? { order: p.order, updatedAt: ts, updatedBy: by } : { order: p.order });
+      const autoOrder = {};
+      for (const p of patches) {
+        if (isAutoId(p.id)) autoOrder[p.id.slice(5)] = p.order;
+        else repo.update('tasks', p.id, p.id === id ? { order: p.order, updatedAt: ts, updatedBy: by } : { order: p.order });
+      }
+      if (Object.keys(autoOrder).length) {
+        repo.commit([{ type: 'merge', col: 'meta', id: 'taskBoard', data: { autoOrder: { ...getAutoOrder(), ...autoOrder } } }]);
+      }
       return patches.length > 0;
     },
 
