@@ -8,9 +8,16 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-08',
+    items: [
+      { icon: 'cart', color: '#10b981', title: 'Nákup je v Úkolech', text: 'Když něco došlo, je v K udělání karta Nákup. Klepnutím otevřeš seznam, „Vezmu si to“ = jedeš ty.' },
+      { icon: 'plus', color: '#3b82f6', title: 'Přidat i v Úkolech', text: 'Tlačítko vpravo dole: nový úkol nebo věc na nákup.' },
+    ],
+  },
+  {
     version: '2026-12-07',
     items: [
-      { icon: 'cart', color: '#10b981', title: 'Nákup', text: 'Něco došlo? Přidat › Koupit. Kdo jede na nákup, najde seznam na Přehledu nebo v menu pod svou fotkou.' },
+      { icon: 'cart', color: '#10b981', title: 'Nákup', text: 'Něco došlo? Přidat › Koupit. Kdo jede na nákup, najde seznam v Úkolech nebo v menu pod svou fotkou.' },
     ],
   },
   {

@@ -6,10 +6,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, User, ChevronDown, ClipboardList } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, vehicleTasks } from '../../domain/tasks';
+import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, vehicleTasks, shoppingTasks, withLiveShopping, isShoppingTask } from '../../domain/tasks';
 import { isoDate } from '../../domain/attendance';
 import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
+import { AddMenu } from '../common/AddMenu';
 
 const ONLY_MINE_KEY = 'blp_tasks_only_mine';
 // any-pointer: a laptop with a touch screen reports a coarse primary pointer but still has a mouse.
@@ -28,7 +29,7 @@ const useMedia = (q) => {
 };
 
 export const TasksScreen = () => {
-  const { tasks, vehicles, currentUser, jobs, createTask, moveTask, reorderTask, openTarget, markAssignedSeen, navFocus, setNavFocus } = useInventory();
+  const { tasks, vehicles, shopping, setActiveTab, currentUser, jobs, createTask, moveTask, reorderTask, openTarget, markAssignedSeen, navFocus, setNavFocus } = useInventory();
   const { toast } = useDialogs();
   const uid = currentUser?.id || '';
   const desktop = useMedia(DESKTOP);
@@ -55,9 +56,10 @@ export const TasksScreen = () => {
   useEffect(() => {
     if (navFocus?.type !== 'task') return;
     const task = tasks.find((t) => t.id === navFocus.id);
-    if (task) setSheet({ task });
     setNavFocus(null);
-  }, [navFocus, tasks, setNavFocus]);
+    if (task && isShoppingTask(task)) setActiveTab('shopping');
+    else if (task) setSheet({ task });
+  }, [navFocus, tasks, setNavFocus, setActiveTab]);
 
   // From Přehled › "Moje úkoly": only for this visit, the saved choice stays as it was.
   useEffect(() => {
@@ -74,16 +76,19 @@ export const TasksScreen = () => {
 
   const cols = useMemo(() => {
     const c = groupTasks(tasks, { uid, onlyMine, showAllDone });
-    // STK and vignettes that run out wait on top of "K udělání" until somebody takes them.
-    return onlyMine ? c : { ...c, TODO: [...vehicleTasks(vehicles, tasks, today), ...c.TODO] };
-  }, [tasks, vehicles, today, uid, onlyMine, showAllDone]);
+    const live = (list) => list.map((t) => withLiveShopping(t, shopping));
+    // The shopping list (one card) and STK / vignettes that run out wait on top
+    // of "K udělání" until somebody takes them.
+    const auto = onlyMine ? [] : [...shoppingTasks(shopping, tasks), ...vehicleTasks(vehicles, tasks, today)];
+    return { ...c, TODO: [...auto, ...live(c.TODO)], DOING: live(c.DOING) };
+  }, [tasks, vehicles, shopping, today, uid, onlyMine, showAllDone]);
   const jobName = (id) => (id ? jobs.find((j) => j.id === id)?.name || '' : '');
 
   const move = (task, dir) => {
     if (task.auto) {
       // Taking an automatic card makes it a real task of mine, in progress.
       const made = createTask({
-        title: task.title, note: task.note, dueDate: task.dueDate, sourceKey: task.sourceKey,
+        title: isShoppingTask(task) ? 'Nákup' : task.title, note: isShoppingTask(task) ? '' : task.note, dueDate: task.dueDate, sourceKey: task.sourceKey,
         assigneeUid: uid, assigneeName: currentUser?.name || '', status: 'DOING',
       });
       if (made.error) { toast({ text: made.error }); return; }
@@ -120,6 +125,13 @@ export const TasksScreen = () => {
       if (other) reorderTask(task.id, other.id, step > 0);
     },
     onDragId: (id) => { dragId.current = id; if (!id) setMark(null); },
+  };
+
+  // A tap: the shopping card opens the list, an STK card the vehicle, a task its detail.
+  const open = (task) => {
+    if (isShoppingTask(task) && task.status !== 'DONE') setActiveTab('shopping');
+    else if (task.auto) openTarget({ tab: 'vehicles', vehicleId: task.vehicleId });
+    else setSheet({ task });
   };
 
   const total = cols.TODO.length + cols.DOING.length + cols.DONE.length;
@@ -188,7 +200,7 @@ export const TasksScreen = () => {
                     )}
                     <TaskCard task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop && !t.auto}
                       reorder={status !== 'DONE' && !t.auto && list.filter((x) => !x.auto).length > 1 ? reorder : null}
-                      onOpen={(task) => (task.auto ? openTarget({ tab: 'vehicles', vehicleId: task.vehicleId }) : setSheet({ task }))} onMove={move} />
+                      onOpen={open} onMove={move} />
                   </div>
                 ))}
                 {status === 'DONE' && showAllDone && (
@@ -207,6 +219,7 @@ export const TasksScreen = () => {
         </div>
       )}
 
+      <AddMenu jobs={false} onNewTask={() => setSheet({ task: null })} />
       {sheet && <TaskSheet task={sheet.task ? tasks.find((t) => t.id === sheet.task.id) || sheet.task : null} onClose={() => setSheet(null)} />}
     </div>
   );

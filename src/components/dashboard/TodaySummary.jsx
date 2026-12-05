@@ -2,13 +2,12 @@
 // (today and missed days), my tasks (MyTasks.jsx) and today's and tomorrow's
 // calendar, above the job list. Rules: src/domain/today.js.
 import React, { useMemo, useState } from 'react';
-import { Clock, ChevronRight, CalendarDays, History, ShoppingCart } from 'lucide-react';
+import { Clock, ChevronRight, CalendarDays, History } from 'lucide-react';
 import { MyTasks } from './MyTasks';
 import { useInventory } from '../../context/InventoryContext';
 import { buildToday } from '../../domain/today';
 import { isoDate } from '../../domain/attendance';
 import { plural } from '../../domain/labels';
-import { shoppingSummary } from '../../domain/shopping';
 import { fmtDay, fmtDayLong } from '../personal/dates';
 import { EntrySheet } from '../personal/EntrySheet';
 
@@ -17,7 +16,7 @@ const dayTitle = (date, isToday) => `${isToday ? 'Dnes' : 'Zítra'} · ${noYear(
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const TodaySummary = () => {
-  const { attendance, currentUser, productionCalendar, jobs, shopping, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
+  const { attendance, currentUser, productionCalendar, jobs, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
   const [entry, setEntry] = useState(null);
   const today = isoDate(new Date());
   const data = useMemo(
@@ -25,7 +24,6 @@ export const TodaySummary = () => {
     [today, currentUser?.id, attendance, productionCalendar, jobs],
   );
 
-  const toBuy = shoppingSummary(shopping);
   const openCalendar = () => { setNavFocus({ type: 'calendar' }); setActiveTab('personal'); };
   const openItem = (it) => {
     if (it.jobId) { setCurrentJobId(it.jobId); setActiveTab('packing'); return; }
@@ -94,18 +92,6 @@ export const TodaySummary = () => {
             ))}
           </div>
         </div>
-      )}
-
-      {toBuy.count > 0 && (
-        <button type="button" onClick={() => setActiveTab('shopping')}
-          className="min-h-[52px] px-3 py-2 rounded-2xl bg-card-bg border border-outline-variant flex items-center gap-3 text-left active:bg-surface-container">
-          <ShoppingCart className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
-          <span className="flex-1 min-w-0">
-            <span className="block text-base font-semibold text-on-surface">Nákup · {toBuy.count} {plural(toBuy.count, 'věc', 'věci', 'věcí')}</span>
-            <span className="block text-sm text-on-surface-variant truncate">{toBuy.preview}</span>
-          </span>
-          <ChevronRight className="w-5 h-5 text-outline shrink-0" />
-        </button>
       )}
 
       <MyTasks today={today} />

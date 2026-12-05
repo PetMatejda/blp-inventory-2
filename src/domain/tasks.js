@@ -4,6 +4,8 @@
 // priority picker: what is higher goes first).
 import { isApprovedEmail } from '../../api/_lib/approvedEmails.js';
 import { vehicleAlerts, DEADLINES } from './vehicles.js';
+import { shoppingSummary } from './shopping.js';
+import { plural } from './labels.js';
 
 export const TASK_STATUSES = ['TODO', 'DOING', 'DONE'];
 
@@ -255,6 +257,34 @@ export function vehicleTasks(vehicles = [], tasks = [], today) {
     }
   }
   return out.sort((a, b) => a.days - b.days);
+}
+
+/** `sourceKey` of the task made from the shopping list. */
+export const SHOPPING_KEY = 'shopping';
+export const isShoppingTask = (task) => task?.sourceKey === SHOPPING_KEY;
+const shoppingTitle = (count) => `Nákup · ${count} ${plural(count, 'věc', 'věci', 'věcí')}`;
+
+/**
+ * The shopping list as ONE card in "K udělání" while something waits on it and
+ * nobody has taken the shopping. Not stored; taking it creates a real task
+ * (`sourceKey: 'shopping'`). Once that task is done and something waits again,
+ * the card is back.
+ * @returns [] or [task with `auto: true`]
+ */
+export function shoppingTasks(shopping = [], tasks = []) {
+  const { count, preview } = shoppingSummary(shopping, 4);
+  if (!count || tasks.some((t) => isShoppingTask(t) && statusOf(t) !== 'DONE')) return [];
+  return [{
+    id: `auto:${SHOPPING_KEY}`, auto: true, sourceKey: SHOPPING_KEY, status: 'TODO',
+    title: shoppingTitle(count), note: preview, dueDate: '', assigneeUid: '', assigneeName: '', jobId: '',
+  }];
+}
+
+/** A taken shopping task shows what waits on the list now, not what waited when it was taken. */
+export function withLiveShopping(task, shopping = []) {
+  if (!isShoppingTask(task) || task.auto || statusOf(task) === 'DONE') return task;
+  const { count, preview } = shoppingSummary(shopping, 4);
+  return count ? { ...task, title: shoppingTitle(count), note: preview } : { ...task, note: 'Seznam je prázdný – úkol můžeš dát do Hotovo.' };
 }
 
 /** Badge in the bottom bar: my tasks not done yet. */

@@ -5,17 +5,19 @@ import React from 'react';
 import { Check, ChevronRight, CalendarClock, SquareKanban } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { myTopTasks, myOpenCount, newForMe, dueInfo } from '../../domain/tasks';
+import { myTopTasks, myOpenCount, newForMe, dueInfo, withLiveShopping } from '../../domain/tasks';
 import { plural } from '../../domain/labels';
 
 export const MyTasks = ({ today }) => {
-  const { tasks, currentUser, moveTask, setActiveTab, setNavFocus } = useInventory();
+  const { tasks, shopping, currentUser, moveTask, setActiveTab, setNavFocus } = useInventory();
   const { toast } = useDialogs();
   const uid = currentUser?.id;
   const total = myOpenCount(tasks, uid);
   if (!total) return null;
 
-  const { items, more } = myTopTasks(tasks, uid, 3);
+  const top = myTopTasks(tasks, uid, 3);
+  const items = top.items.map((t) => withLiveShopping(t, shopping));
+  const { more } = top;
   // Given to me by somebody else and not seen on the board yet.
   const fresh = newForMe(tasks, uid);
   const freshIds = new Set(fresh.map((t) => t.id));

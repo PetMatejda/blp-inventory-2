@@ -3,8 +3,8 @@
 // On a computer (columns side by side) the card is dragged to a column instead.
 // The grip on the right is dragged up / down to change the order (= priority).
 import React, { useRef, useState } from 'react';
-import { Link2, Check, UserPlus, ArrowRight, ArrowLeft, CalendarClock, GripVertical, Truck } from 'lucide-react';
-import { TASK_META, swipeLabel, initials, dueInfo } from '../../domain/tasks';
+import { Link2, Check, UserPlus, ArrowRight, ArrowLeft, CalendarClock, GripVertical, Truck, ShoppingCart } from 'lucide-react';
+import { TASK_META, swipeLabel, initials, dueInfo, isShoppingTask } from '../../domain/tasks';
 
 const SWIPE_THRESHOLD = 72;
 const fmtDate = (iso) => {
@@ -126,7 +126,7 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
       <div
         role="button"
         tabIndex={0}
-        aria-label={`${isNew ? 'Nový úkol: ' : ''}${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}${due ? `, ${due.label}` : ''}. ${task.auto ? 'Otevřít vůz.' : 'Otevřít detail.'}`}
+        aria-label={`${isNew ? 'Nový úkol: ' : ''}${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}${due ? `, ${due.label}` : ''}. ${isShoppingTask(task) ? 'Otevřít nákupní seznam.' : task.auto ? 'Otevřít vůz.' : 'Otevřít detail.'}`}
         onClick={open}
         onKeyDown={(e) => { if (e.key === 'Enter') onOpen(task); }}
         onPointerDown={onPointerDown}
@@ -167,7 +167,9 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
                 <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {due.label}
               </span>
             )}
-            {task.auto ? (
+            {isShoppingTask(task) && task.status !== 'DONE' ? (
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg border border-outline-variant text-xs font-semibold"><ShoppingCart className="w-3.5 h-3.5 shrink-0" /> otevřít seznam</span>
+            ) : task.auto ? (
               <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg border border-outline-variant text-xs font-semibold"><Truck className="w-3.5 h-3.5 shrink-0" /> automaticky z Aut</span>
             ) : task.status === 'TODO' && <span>zadal {task.createdByName || '—'} · {fmtDate(task.createdAt)}</span>}
             {jobName && (

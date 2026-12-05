@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   stepStatus, swipeLabel, moveToPatch, validateTask, cleanTask, movePatch, undoPatch, groupTasks, myOpenCount, teamMembers, initials, DONE_DAYS,
-  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks,
+  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks, shoppingTasks, withLiveShopping,
 } from '../src/domain/tasks.js';
 
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -215,5 +215,27 @@ describe('Úkoly › automatické karty z Aut', () => {
     // A new STK date on the vehicle: nothing to do now, and next time it is a new card.
     expect(vehicleTasks([{ ...vehicles[0], stkDue: '2028-11' }], taken, '2026-12-05')).toEqual([]);
     expect(vehicleTasks([{ ...vehicles[0], stkDue: '2028-11' }], taken, '2028-11-01').map((c) => c.sourceKey)).toContain('vehicle-v1-stk-2028-11');
+  });
+});
+
+describe('Úkoly › karta Nákup', () => {
+  const shopping = [
+    { id: 'a', name: 'Kafe', createdAt: '2026-12-05', boughtAt: '' },
+    { id: 'b', name: 'Voda', createdAt: '2026-12-06', boughtAt: '' },
+    { id: 'c', name: 'Mléko', boughtAt: '2026-12-06T10:00:00.000Z' },
+  ];
+  it('is one card while something waits and nobody took the shopping', () => {
+    expect(shoppingTasks(shopping, [])).toEqual([expect.objectContaining({ auto: true, sourceKey: 'shopping', title: 'Nákup · 2 věci', note: 'kafe, voda' })]);
+    expect(shoppingTasks([shopping[2]], [])).toEqual([]);
+    expect(shoppingTasks(shopping, [{ id: 't', status: 'DOING', sourceKey: 'shopping' }])).toEqual([]);
+    // The last shopping is done and things wait again: the card is back.
+    expect(shoppingTasks(shopping, [{ id: 't', status: 'DONE', sourceKey: 'shopping' }])).toHaveLength(1);
+  });
+  it('a taken shopping task shows what waits now', () => {
+    const task = { id: 't', status: 'DOING', sourceKey: 'shopping', title: 'Nákup', note: '' };
+    expect(withLiveShopping(task, shopping)).toMatchObject({ id: 't', title: 'Nákup · 2 věci', note: 'kafe, voda' });
+    expect(withLiveShopping(task, []).note).toContain('prázdný');
+    const other = { id: 'x', status: 'TODO', title: 'Jiný' };
+    expect(withLiveShopping(other, shopping)).toBe(other);
   });
 });
