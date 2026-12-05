@@ -14,7 +14,7 @@ import { GameCard } from '../game/GameCard';
 import {
   typeOf, hoursOf, monthSummary, teamMonth, daysOfMonth, isWorkday, isoDate, defaultTimes, fmtHours, fmtDays,
 } from '../../domain/attendance';
-import { buildAgenda } from '../../domain/productionCalendar';
+import { buildAgenda, undatedJobs } from '../../domain/productionCalendar';
 import { plural } from '../../domain/labels';
 import { fmtDay, fmtDayLong, fmtMonth, weekdayIndex, shiftMonth } from './dates';
 
@@ -322,6 +322,7 @@ const CalendarSection = ({ today }) => {
   const [days, setDays] = useState(14);
   const [open, setOpen] = useState(null);
   const agenda = useMemo(() => buildAgenda({ calendar: productionCalendar, jobs, from: today, days }), [productionCalendar, jobs, today, days]);
+  const undated = useMemo(() => undatedJobs(jobs), [jobs]);
   const openJob = (id) => { setCurrentJobId(id); setActiveTab('packing'); };
 
   return (
@@ -391,6 +392,26 @@ const CalendarSection = ({ today }) => {
           })}
         </section>
       ))}
+
+      {undated.length > 0 && (
+        <section aria-labelledby="calendar-undated" className="flex flex-col gap-1.5 mt-2">
+          <h3 id="calendar-undated" className="text-sm font-bold text-on-surface-variant">Bez termínu ({undated.length})</h3>
+          {undated.map((job) => (
+            <div key={job.id} className="bg-card-bg border border-outline-variant rounded-xl overflow-hidden flex">
+              <span className="w-1.5 shrink-0 bg-outline-variant" aria-hidden="true" />
+              <button onClick={() => openJob(job.id)}
+                className="flex-1 min-w-0 min-h-[56px] px-3 py-2 flex items-center gap-2 text-left active:bg-surface-container">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold text-on-surface-variant">Zakázka v aplikaci · termín doplníte v Upravit</span>
+                  <span className="block text-base font-semibold text-on-surface leading-snug break-words">{job.name}</span>
+                  {job.client && <span className="block text-sm text-on-surface-variant truncate">{job.client}</span>}
+                </span>
+                <ChevronRight className="w-5 h-5 text-outline shrink-0" />
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
     </div>
   );
 };

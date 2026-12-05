@@ -7,7 +7,7 @@ import { useLongPress } from '../../hooks/useLongPress';
 import { phaseOf, phaseSummary } from '../../domain/labels';
 import { jobWhen, sortJobsForHome } from '../../domain/today';
 import { isoDate } from '../../domain/attendance';
-import { Plus, X, FolderOpen, Calendar, User, AlertTriangle, Lock, MoreVertical, Package, Truck, ChevronRight, ChevronLeft, Warehouse, Archive } from 'lucide-react';
+import { Plus, X, FolderOpen, Calendar, User, AlertTriangle, Lock, MoreVertical, Package, Truck, ChevronRight, ChevronLeft, Warehouse, Archive, Clapperboard } from 'lucide-react';
 
 // The task form lives with the Úkoly screen; it is loaded when "Nový úkol" is first used.
 const TaskSheet = lazy(() => import('../tasks/TaskSheet').then((m) => ({ default: m.TaskSheet })));
@@ -125,7 +125,10 @@ export const JobDashboard = () => {
 
       <div className="flex flex-col gap-4 min-w-0">
       <div className="flex items-center justify-between gap-2 -mb-2">
-        <h2 className="font-bold text-on-surface">{showArchive ? `Archiv zakázek (${archived.length})` : `Zakázky (${active.length})`}</h2>
+        <h2 className="font-bold text-on-surface flex items-center gap-2">
+          {showArchive ? <Archive className="w-5 h-5 text-primary" /> : <Clapperboard className="w-5 h-5 text-primary" />}
+          {showArchive ? `Archiv zakázek (${archived.length})` : `Zakázky (${active.length})`}
+        </h2>
         {showArchive && (
           <button type="button" onClick={() => setShowArchive(false)} className="h-11 -my-2 px-1 text-sm font-semibold text-primary flex items-center gap-0.5">
             <ChevronLeft className="w-4 h-4" /> Aktivní

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   hoursOf, validateEntry, cleanEntry, monthSummary, teamMonth, isHoliday, isWorkday, daysOfMonth, defaultTimes,
 } from '../src/domain/attendance.js';
-import { buildAgenda, validateCalendar, titlesOn } from '../src/domain/productionCalendar.js';
+import { buildAgenda, validateCalendar, titlesOn, undatedJobs } from '../src/domain/productionCalendar.js';
 import { createAttendanceActions } from '../src/services/attendanceActions.js';
 import { createMemoryRepo } from './memoryRepo.js';
 
@@ -152,5 +152,18 @@ describe('docházka › povinná od roku 2027', () => {
     expect(missingDays([], 'new', '2027-01-04')).toEqual([]);
     // Still voluntary in 2026.
     expect(missingDays([], 'new', '2026-12-11')).toEqual([]);
+  });
+});
+
+describe('undatedJobs', () => {
+  it('lists active jobs without a date, by name', () => {
+    const jobs = [
+      { id: 'a', name: 'Mnichov', status: 'ACTIVE', riggingDate: '' },
+      { id: 'b', name: 'Datovaná', status: 'ACTIVE', riggingDate: '2026-12-10' },
+      { id: 'c', name: 'Archiv', status: 'ARCHIVED' },
+      { id: 'd', name: 'Brno', status: 'ACTIVE' },
+      { id: 'e', name: 'Stará', status: 'ACTIVE', date: '2026-01-01' },
+    ];
+    expect(undatedJobs(jobs).map((j) => j.id)).toEqual(['d', 'a']);
   });
 });

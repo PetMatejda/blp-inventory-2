@@ -87,6 +87,13 @@ export function buildAgenda({ calendar = null, jobs = [], from, days = 14 }) {
     .map(([date, items]) => ({ date, items }));
 }
 
+/** Active jobs of the app that have no date yet — listed under the calendar. */
+export function undatedJobs(jobs = []) {
+  return jobs
+    .filter((j) => j.status === 'ACTIVE' && !isIso(j.riggingDate || j.date))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'cs'));
+}
+
 /** What is on a given day — offered as a note when filling in attendance. */
 export function titlesOn(calendar, jobs, date) {
   const day = buildAgenda({ calendar, jobs, from: date, days: 1 })[0];

@@ -8,6 +8,12 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-13',
+    items: [
+      { icon: 'home', color: '#10b981', title: 'Bez termínu i v kalendáři', text: 'V Osobní › Kalendář jsou zakázky bez data dole pod seznamem dnů, ať se na žádnou nezapomene.' },
+    ],
+  },
+  {
     version: '2026-12-12',
     items: [
       { icon: 'clock', color: '#3b82f6', title: 'Docházka přes Přidat', text: 'V Osobní › Moje se dnešek zapisuje tlačítkem Přidat vpravo dole, stejně jako úkol nebo nákup.' },
