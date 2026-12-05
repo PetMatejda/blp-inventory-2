@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useInventory } from '../../context/InventoryContext';
 import { AlertsSummary } from '../alerts/AlertsSummary';
+import { TodaySummary } from './TodaySummary';
 import { useLongPress } from '../../hooks/useLongPress';
 import { phaseOf, phaseSummary } from '../../domain/labels';
 import { Plus, FolderOpen, Calendar, User, AlertTriangle, Lock, MoreVertical, Package, Truck, ChevronRight, Warehouse } from 'lucide-react';
@@ -113,12 +114,15 @@ export const JobDashboard = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 flex flex-col gap-4 pb-36">
+      {/* Přehled: today first, then what needs attention, then the jobs */}
+      <TodaySummary />
+      <AlertsSummary />
+
+      <h2 className="font-bold text-on-surface -mb-2">Zakázky</h2>
       <div className="flex bg-surface-container p-1 rounded-xl border border-outline-variant shadow-sm" role="tablist">
         {tab('ACTIVE', 'Aktivní')}
         {tab('ARCHIVED', 'Archiv')}
       </div>
-
-      <AlertsSummary />
 
       <div className="flex flex-col gap-4">
         {filteredJobs.length === 0 ? (

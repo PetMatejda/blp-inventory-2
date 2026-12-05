@@ -42,6 +42,10 @@ export default {
           from: { transform: 'translateY(40%)', opacity: '0' },
           to: { transform: 'translateY(0)', opacity: '1' },
         },
+        'drawer-in': {
+          from: { transform: 'translateX(-100%)' },
+          to: { transform: 'translateX(0)' },
+        },
         'fade-in': {
           from: { opacity: '0' },
           to: { opacity: '1' },
@@ -50,6 +54,7 @@ export default {
       animation: {
         'sheet-up': 'sheet-up 180ms cubic-bezier(0.2, 0.8, 0.2, 1)',
         'fade-in': 'fade-in 150ms ease-out',
+        'drawer-in': 'drawer-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1)',
       },
     },
   },

@@ -46,7 +46,12 @@ export const McpAccessSection = () => {
 
   const load = useCallback(async () => {
     setError('');
-    try { setTokens((await api('GET')).tokens); } catch (e) { setError(e.message); setTokens([]); }
+    try {
+      const data = await api('GET');
+      // Without the /api functions (local `vite` dev) the answer is not JSON – never crash the app on it.
+      if (!Array.isArray(data.tokens)) throw new Error('Server nevrátil seznam tokenů (v lokálním vývoji /api neběží).');
+      setTokens(data.tokens);
+    } catch (e) { setError(e.message); setTokens([]); }
   }, []);
   useEffect(() => { load(); }, [load]);
 

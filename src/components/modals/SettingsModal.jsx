@@ -3,6 +3,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { Moon, Sun, CloudUpload, Download, ShieldCheck, LogOut, User, History, ChevronRight, BookOpen, ExternalLink } from 'lucide-react';
 import { useDialogs, Sheet } from '../common/Dialogs';
 import { firebaseAuth } from '../../services/firebaseAuth';
+import { afterLayerClosed } from '../../hooks/useBackLayer';
 import { McpAccessSection } from '../settings/McpAccessSection';
 import { NAME_MAX } from '../../domain/displayName';
 
@@ -206,7 +207,7 @@ export const SettingsModal = () => {
 
       {/* Change history (moved here from the bottom bar) */}
       <button
-        onClick={() => { close(); setActiveTab('history'); }}
+        onClick={() => { close(); afterLayerClosed(() => setActiveTab('history')); }}
         className="w-full min-h-[56px] px-4 py-2 bg-surface-container border border-outline-variant rounded-xl flex items-center gap-3 text-left active:scale-[0.98]"
       >
         <History className="w-5 h-5 text-primary shrink-0" />

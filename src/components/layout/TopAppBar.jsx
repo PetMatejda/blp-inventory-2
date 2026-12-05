@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useInventory } from '../../context/InventoryContext';
 import { Check, RefreshCw, WifiOff, User, ChevronDown, Lock, Bell } from 'lucide-react';
 import { alertCounts } from '../../domain/alerts';
+import { SideMenu } from './SideMenu';
 
 // One clear sync state the crew can trust (ANALYZA_A_NAVRH.md, 3.8).
 const SYNC_CHIP = {
@@ -12,21 +13,24 @@ const SYNC_CHIP = {
 };
 
 export const TopAppBar = () => {
-  const { jobs, setCurrentJobId, currentJob, currentUser, setIsSettingsModalOpen, forceSyncAll, syncStatus, alerts, activeTab, setActiveTab } = useInventory();
+  const { jobs, setCurrentJobId, currentJob, currentUser, forceSyncAll, syncStatus, alerts, activeTab, setActiveTab } = useInventory();
   const counts = alertCounts(alerts);
   const [avatarError, setAvatarError] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const activeJobs = jobs.filter((j) => j.status === 'ACTIVE');
   const chip = SYNC_CHIP[syncStatus] || SYNC_CHIP.synced;
   const ChipIcon = chip.icon;
 
   return (
+    <>
     <header className="app-bar sticky top-0 z-40 w-full bg-background/95 backdrop-blur-md border-b border-outline-variant h-app-bar pt-safe-top flex items-center justify-between gap-2 px-3 shadow-sm">
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <button
-          onClick={() => setIsSettingsModalOpen(true)}
+          onClick={() => setMenuOpen(true)}
+          aria-expanded={menuOpen}
           className="w-11 h-11 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center overflow-hidden shrink-0 active:scale-90"
-          aria-label="Profil a nastavení"
+          aria-label="Menu: auta, kalendář, hry, historie, nastavení"
         >
           {currentUser?.avatar && !avatarError
             ? <img src={currentUser.avatar} alt="" className="w-full h-full object-cover" onError={() => setAvatarError(true)} />
@@ -73,5 +77,8 @@ export const TopAppBar = () => {
         <span className="hidden min-[380px]:inline">{chip.label}</span>
       </button>
     </header>
+    {/* Outside the header: its backdrop-blur would trap a fixed overlay inside the bar. */}
+    <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+    </>
   );
 };

@@ -1,6 +1,6 @@
 // Osobní: my attendance (today + my month), the whole team's month and the
 // calendar of jobs. Rules and numbers: src/domain/attendance.js.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus, ChevronLeft, ChevronRight, ChevronDown, Pencil, ExternalLink, Link2, CalendarDays, Users, UserRound, CopyPlus, MapPin, Package,
 } from 'lucide-react';
@@ -407,7 +407,14 @@ const TABS = [
 
 export const PersonalScreen = () => {
   const today = isoDate(new Date());
-  const [tab, setTab] = useState('me');
+  const { navFocus, setNavFocus } = useInventory();
+  // Arriving from Přehled or the side menu: open the calendar tab directly.
+  const [tab, setTab] = useState(() => (navFocus?.type === 'calendar' ? 'calendar' : 'me'));
+  useEffect(() => {
+    if (navFocus?.type !== 'calendar') return;
+    setTab('calendar');
+    setNavFocus(null);
+  }, [navFocus, setNavFocus]);
   const [month, setMonth] = useState({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) });
 
   return (

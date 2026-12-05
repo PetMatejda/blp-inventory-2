@@ -1,6 +1,6 @@
 import React from 'react';
 import { useInventory } from '../../context/InventoryContext';
-import { LayoutDashboard, PackageCheck, Warehouse, Truck, UserRound } from 'lucide-react';
+import { Home, PackageCheck, Warehouse, Truck, UserRound } from 'lucide-react';
 
 export const BottomNavBar = () => {
   const { activeTab, setActiveTab, alerts } = useInventory();
@@ -11,7 +11,7 @@ export const BottomNavBar = () => {
   const vehicleCritical = vehicleAlerts.some((a) => a.severity === 'critical');
 
   const tabs = [
-    { id: 'dashboard', label: 'Zakázky', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Přehled', icon: Home },
     { id: 'packing', label: 'Balení', icon: PackageCheck },
     { id: 'catalog', label: 'Sklad', icon: Warehouse },
     { id: 'vehicles', label: 'Auta', icon: Truck, badge: vehicleBadge, critical: vehicleCritical },

@@ -11,8 +11,20 @@ const stack = [];
 let ignorePops = 0;
 let listening = false;
 
+let waiting = []; // run once the history step of a closed layer is done
+
+const flushWaiting = () => {
+  const fns = waiting;
+  waiting = [];
+  fns.forEach((fn) => fn());
+};
+
 const onPopState = () => {
-  if (ignorePops > 0) { ignorePops -= 1; return; }
+  if (ignorePops > 0) {
+    ignorePops -= 1;
+    if (ignorePops === 0) flushWaiting();
+    return;
+  }
   const top = stack.pop();
   if (top) top.close();
 };
@@ -42,4 +54,23 @@ export const useBackLayer = (active, onClose) => {
     if (!active) return undefined;
     return pushLayer(() => closeRef.current?.());
   }, [active]);
+};
+
+/**
+ * Close a layer and go somewhere else: `close(); afterLayerClosed(() => setActiveTab(...))`.
+ * Closing steps back in the history asynchronously; opening a new tab at the
+ * same moment pushes an entry that the step back then eats, and one later Back
+ * press is lost. This waits for the step back (at most 500 ms) before `fn`.
+ */
+export const afterLayerClosed = (fn) => {
+  // setTimeout: let React run the closing layer's effect cleanup first.
+  setTimeout(() => {
+    if (ignorePops === 0) { fn(); return; }
+    waiting.push(fn);
+    setTimeout(() => {
+      if (!waiting.includes(fn)) return;
+      waiting = waiting.filter((f) => f !== fn);
+      fn();
+    }, 500);
+  }, 0);
 };

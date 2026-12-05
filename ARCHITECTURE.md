@@ -128,11 +128,17 @@ Item cards in `ItemSwipeCard.jsx` feature a dedicated 12px left accent bar with 
 
 Catalog items may carry an `icon` (equipment type: balloon shapes, LED panel / net, ballast, cable, fan…; list in `ITEM_ICONS`, `src/utils/categoryIcons.jsx`). `getItemMeta(item)` returns the category label/colour with that icon; without one the category icon is used. Job items copy the icon from the catalog.
 
+### Navigation & Přehled
+
+- **Bottom bar** (`BottomNavBar.jsx`): Přehled · Balení · Sklad · Auta · Osobní. (Auta will give way to Úkoly when the task board lands; they stay in the side menu.)
+- **Přehled** (tab id `dashboard`, `JobDashboard.jsx`): `TodaySummary` (rules in `src/domain/today.js`, pure, tested) shows today's and tomorrow's agenda from `meta/productionCalendar` + active app jobs (max 4 per day, rest → Osobní › Kalendář) and, on a workday without my record, „Zapsat dnešní docházku“ which opens `EntrySheet` with my usual times. Then `AlertsSummary`, then the job list. Parts with nothing to say are hidden.
+- **Side menu** (`SideMenu.jsx`, opened by the profile button top left, Back closes it): Auta (badge), Kalendář jobů, Hry, Historie změn, Nastavení, Návod. Calendar / games use `setNavFocus({ type: 'calendar' | 'games' })` + tab `personal`. Going somewhere from a closing layer uses `afterLayerClosed(fn)` (`useBackLayer.js`): it waits for the layer's own history step back, otherwise the new tab's history entry is eaten and one later Back press is lost. (In `vite` dev, React StrictMode mounts sheets twice and Back does not close them – production only.)
+
 ### Vehicles (Vozidla)
 
 - Collection `vehicles`: `name`, `plate` (unique, upper case), `model`, `color`, `transmission`, `fuel`, `stkDue` (`YYYY-MM` = until the end of that month, or `YYYY-MM-DD`), `vignetteDue` (`YYYY-MM-DD`), `note`, `active` (retired = hidden from pickers, kept on old jobs), `order`.
 - Rules in `src/domain/vehicles.js` (pure, tested): STK warns 60 days ahead, vignette 30, red within 7 days and after expiry; a deadline that runs out before the job's derigging date is a warning in the job form.
-- UI: bottom bar › Auta (`VehiclesScreen`, add / edit / retire / delete when unused; badge = vehicles with a deadline due), `VehiclePicker` in New / Edit job, vehicles on the job card and in the handover protocol (name + plate). Actions with audit: `src/services/vehicleActions.js`.
+- UI: bottom bar › Auta and side menu › Auta (`VehiclesScreen`, add / edit / retire / delete when unused; badge = vehicles with a deadline due), `VehiclePicker` in New / Edit job, vehicles on the job card and in the handover protocol (name + plate). Actions with audit: `src/services/vehicleActions.js`.
 
 ### Upozornění (alerts)
 
