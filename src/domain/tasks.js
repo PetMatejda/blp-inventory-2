@@ -57,6 +57,12 @@ export function dueInfo(task, today) {
 }
 
 /**
+ * "Hoří": an open task after its deadline or due today / tomorrow. Such tasks
+ * stay on top of their column whatever place somebody gave the others by hand.
+ */
+export const isUrgent = (task, today) => { const due = dueInfo(task, today); return !!due && due.days <= 1; };
+
+/**
  * Tasks after their deadline that concern me: mine, nobody's, or the ones I set.
  * `mine` = it is on me (assigned to me, or to nobody).
  */
@@ -190,16 +196,21 @@ export function reorderPatches(column = [], id, anchorId, after = false) {
     .map(({ id: pid, order }) => ({ id: pid, order }));
 }
 
+const pad2 = (n) => String(n).padStart(2, '0');
+/** The calendar day of a moment where the person is (deadlines are local days). */
+const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const daysBefore = (iso, days) => new Date(new Date(iso).getTime() - days * 86400000).toISOString();
 
 /**
  * Columns for the board.
- * K udělání and Dělá se: tasks placed by hand first (`order`), then the
+ * K udělání and Dělá se: first what burns (isUrgent: after the deadline, due
+ * today or tomorrow), the oldest deadline on top – a hand-given place does not
+ * count there. Below: tasks placed by hand first (`order`), then the
  * automatic cards (`auto`) nobody placed yet, then tasks
  * with a deadline (nearest first), then the oldest / the longest in progress.
  * Hotovo: newest first, only the last DONE_DAYS unless showAllDone.
  */
-export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false, auto = [] } = {}) {
+export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false, auto = [], today = localDay(nowIso) } = {}) {
   const cols = { TODO: [], DOING: [], DONE: [] };
   const since = daysBefore(nowIso, DONE_DAYS);
   let doneHidden = 0;
@@ -214,8 +225,11 @@ export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Dat
   const autoFirst = (a, b) => (b.auto ? 1 : 0) - (a.auto ? 1 : 0);
   const by = (field, dir = 1) => (a, b) => dir * String(a[field] || a.createdAt || '').localeCompare(String(b[field] || b.createdAt || ''));
   const byDue = (a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'));
-  cols.TODO.sort((a, b) => byOrder(a, b) || autoFirst(a, b) || byDue(a, b) || by('createdAt')(a, b));
-  cols.DOING.sort((a, b) => byOrder(a, b) || byDue(a, b) || by('statusAt')(a, b));
+  const hot = new Set([...cols.TODO, ...cols.DOING].filter((t) => isUrgent(t, today)).map((t) => t.id));
+  // Burning tasks first, by deadline only; the rest keeps the hand-given order.
+  const urgentFirst = (a, b) => (hot.has(b.id) ? 1 : 0) - (hot.has(a.id) ? 1 : 0) || (hot.has(a.id) ? byDue(a, b) || by('createdAt')(a, b) : 0);
+  cols.TODO.sort((a, b) => urgentFirst(a, b) || byOrder(a, b) || autoFirst(a, b) || byDue(a, b) || by('createdAt')(a, b));
+  cols.DOING.sort((a, b) => urgentFirst(a, b) || byOrder(a, b) || byDue(a, b) || by('statusAt')(a, b));
   cols.DONE.sort(by('doneAt', -1));
   return { ...cols, doneHidden };
 }

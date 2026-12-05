@@ -1,7 +1,9 @@
 // Úkoly (collection `tasks`): create, edit, move between columns, delete.
 // Rules: src/domain/tasks.js. No audit entries – a task moves often and keeps
 // who/when on itself (createdBy, statusAt, doneBy…); the audit log stays for gear.
-import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe, groupTasks, reorderPatches, isAutoId } from '../domain/tasks.js';
+import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe, groupTasks, reorderPatches, isAutoId, isUrgent } from '../domain/tasks.js';
+
+const isoDay = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
 /** @param getUser () => { id, name, email } of the signed-in person */
 export function createTaskActions({ repo, getState, getUser, getAutoOrder = () => ({}) }) {
@@ -72,12 +74,16 @@ export function createTaskActions({ repo, getState, getUser, getAutoOrder = () =
      * Priority by position: the task lands before / after `anchorId` in its column.
      * Returns false when nothing changed.
      */
-    reorderTask(id, anchorId, after = false, auto = []) {
+    reorderTask(id, anchorId, after = false, auto = [], today = undefined) {
       // `auto` = the automatic cards on the board now (autoCards); their place is
       // kept in meta/taskBoard, a task's place on the task itself.
       const task = isAutoId(id) ? auto.find((c) => c.id === id) : find(id);
       if (!task || task.status === 'DONE') return false;
-      const column = groupTasks(all(), { showAllDone: true, auto })[task.status || 'TODO'] || [];
+      // What burns (after the deadline, due today / tomorrow) is sorted by the
+      // deadline on top of the column; only the rest has a hand-given order.
+      const day = today || isoDay(now());
+      if (isUrgent(task, day)) return false;
+      const column = (groupTasks(all(), { showAllDone: true, auto, today: day })[task.status || 'TODO'] || []).filter((t) => !isUrgent(t, day));
       const patches = reorderPatches(column, id, anchorId, after);
       const ts = now();
       const by = getUser()?.name || '';

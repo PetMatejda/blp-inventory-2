@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   stepStatus, swipeLabel, moveToPatch, validateTask, cleanTask, movePatch, undoPatch, groupTasks, myOpenCount, teamMembers, initials, DONE_DAYS,
-  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks, shoppingTasks, withLiveShopping, autoCards,
+  dueInfo, isUrgent, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks, shoppingTasks, withLiveShopping, autoCards,
 } from '../src/domain/tasks.js';
 
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -153,8 +153,32 @@ describe('úkoly – termín a nově přiřazené', () => {
   });
 });
 
+describe('Úkoly › hoří (termín přebije ruční pořadí)', () => {
+  const today = '2026-12-05';
+  const list = [
+    { id: 'top', status: 'TODO', createdAt: '2026-11-01', order: 1000 },
+    { id: 'second', status: 'TODO', createdAt: '2026-11-02', order: 2000 },
+    { id: 'tomorrow', status: 'TODO', createdAt: '2026-11-03', dueDate: '2026-12-06', order: 500 },
+    { id: 'overdue', status: 'TODO', createdAt: '2026-12-05', dueDate: '2026-11-20' },
+    { id: 'later', status: 'TODO', createdAt: '2026-11-04', dueDate: '2026-12-07' },
+    { id: 'doing', status: 'DOING', statusAt: '2026-11-01', order: 1000 },
+    { id: 'doingLate', status: 'DOING', statusAt: '2026-12-01', dueDate: '2026-12-05' },
+    { id: 'doneLate', status: 'DONE', doneAt: '2026-12-04', dueDate: '2026-11-01' },
+  ];
+
+  it('after the deadline, today and tomorrow burn; later and finished do not', () => {
+    expect(list.filter((t) => isUrgent(t, today)).map((t) => t.id)).toEqual(['tomorrow', 'overdue', 'doingLate']);
+  });
+
+  it('burning tasks are on top by deadline, the rest keeps the hand-given order', () => {
+    const g = groupTasks(list, { nowIso: NOW, today });
+    expect(g.TODO.map((t) => t.id)).toEqual(['overdue', 'tomorrow', 'top', 'second', 'later']);
+    expect(g.DOING.map((t) => t.id)).toEqual(['doingLate', 'doing']);
+  });
+});
+
 describe('Úkoly › pořadí (priorita posunem)', () => {
-  const col = (list) => groupTasks(list).TODO.map((t) => t.id);
+  const col = (list) => groupTasks(list, { nowIso: NOW }).TODO.map((t) => t.id);
   const apply = (list, patches) => list.map((t) => ({ ...t, ...(patches.find((p) => p.id === t.id) || {}) }));
   const base = [
     { id: 'a', status: 'TODO', createdAt: '2026-11-01' },
@@ -185,7 +209,7 @@ describe('Úkoly › pořadí (priorita posunem)', () => {
 
   it('a hand-placed task goes before a deadline; a new task waits at the end', () => {
     const list = [
-      { id: 'due', status: 'TODO', createdAt: '2026-11-05', dueDate: '2026-12-06' },
+      { id: 'due', status: 'TODO', createdAt: '2026-11-05', dueDate: '2026-12-20' },
       { id: 'top', status: 'TODO', createdAt: '2026-11-06', order: 1000 },
       { id: 'new', status: 'TODO', createdAt: '2026-11-07' },
     ];

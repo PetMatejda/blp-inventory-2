@@ -8,6 +8,12 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-14',
+    items: [
+      { icon: 'tasks', color: '#ef4444', title: 'Co hoří, je nahoře', text: 'Úkol po termínu nebo s termínem dnes či zítra je vždy nahoře. Ostatní si dál řadíš tažením.' },
+    ],
+  },
+  {
     version: '2026-12-13',
     items: [
       { icon: 'home', color: '#10b981', title: 'Bez termínu i v kalendáři', text: 'V Osobní › Kalendář jsou zakázky bez data dole pod seznamem dnů, ať se na žádnou nezapomene.' },

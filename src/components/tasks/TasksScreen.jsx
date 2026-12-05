@@ -3,10 +3,10 @@
 // cards are dragged between them. Up / down in a column = priority (the grip on
 // a card, or dropping the card on its place). Rules: src/domain/tasks.js.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { User, ChevronDown, ClipboardList, SquareKanban } from 'lucide-react';
+import { User, ChevronDown, ClipboardList, SquareKanban, Flame } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, autoCards, withLiveShopping, isShoppingTask } from '../../domain/tasks';
+import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, autoCards, withLiveShopping, isShoppingTask, isUrgent } from '../../domain/tasks';
 import { isoDate } from '../../domain/attendance';
 import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
@@ -81,10 +81,10 @@ export const TasksScreen = () => {
     [vehicles, shopping, tasks, today, taskAutoOrder],
   );
   const cols = useMemo(() => {
-    const c = groupTasks(tasks, { uid, onlyMine, showAllDone, auto });
+    const c = groupTasks(tasks, { uid, onlyMine, showAllDone, auto, today });
     const live = (list) => list.map((t) => withLiveShopping(t, shopping));
     return { ...c, TODO: live(c.TODO), DOING: live(c.DOING) };
-  }, [tasks, shopping, auto, uid, onlyMine, showAllDone]);
+  }, [tasks, shopping, auto, uid, onlyMine, showAllDone, today]);
   const jobName = (id) => (id ? jobs.find((j) => j.id === id)?.name || '' : '');
 
   const move = (task, dir) => {
@@ -109,7 +109,8 @@ export const TasksScreen = () => {
   const showMark = (m) => setMark((old) => (old?.id === m?.id && old?.after === m?.after ? old : m));
   /** The card under height `y` in the task's column: land before it, or after the last one. */
   const placeAt = (task, y) => {
-    const cards = [...document.querySelectorAll(`[data-task-col="${task.status}"] [data-task-id]`)]
+    if (isUrgent(task, today)) return null; // what burns is sorted by its deadline
+    const cards = [...document.querySelectorAll(`[data-task-col="${task.status}"] [data-task-id]:not([data-task-hot])`)]
       .filter((el) => el.dataset.taskId !== task.id);
     if (!cards.length) return null;
     const below = cards.find((el) => { const r = el.getBoundingClientRect(); return y < r.top + r.height / 2; });
@@ -120,12 +121,12 @@ export const TasksScreen = () => {
     onEnd: (task, y) => {
       const m = y === null ? null : placeAt(task, y);
       setMark(null);
-      if (m) reorderTask(task.id, m.id, m.after, auto);
+      if (m) reorderTask(task.id, m.id, m.after, auto, today);
     },
     onNudge: (task, step) => {
-      const list = cols[task.status] || [];
+      const list = (cols[task.status] || []).filter((t) => !isUrgent(t, today));
       const other = list[list.findIndex((t) => t.id === task.id) + step];
-      if (other) reorderTask(task.id, other.id, step > 0, auto);
+      if (other) reorderTask(task.id, other.id, step > 0, auto, today);
     },
     onDragId: (id) => { dragId.current = id; if (!id) setMark(null); },
   };
@@ -185,6 +186,9 @@ export const TasksScreen = () => {
           {TASK_STATUSES.map((status) => {
             const meta = TASK_META[status];
             const list = cols[status];
+            // Burning tasks are on top (groupTasks); the rest below can be ordered by hand.
+            const hot = status === 'DONE' ? 0 : list.filter((t) => isUrgent(t, today)).length;
+            const calm = list.length - hot;
             return (
               <section key={status} aria-label={meta.label} data-task-col={status} {...dropProps(status)}
                 className={`flex flex-col gap-2 lg:bg-surface-container lg:rounded-2xl lg:p-2 lg:min-h-[200px] lg:border ${dropCol === status ? 'lg:border-primary lg:ring-2 lg:ring-primary/30' : 'lg:border-outline-variant/60'}`}>
@@ -196,15 +200,25 @@ export const TasksScreen = () => {
                 {list.length === 0 && (
                   <p className="text-sm text-on-surface-variant px-1 pb-1">{status === 'DOING' ? 'Nikdo na ničem nedělá.' : status === 'DONE' ? 'Zatím nic hotového.' : 'Nic nečeká.'}</p>
                 )}
-                {list.map((t) => (
-                  <div key={t.id} data-task-id={t.id} className="relative">
+                {list.map((t, i) => (
+                  <React.Fragment key={t.id}>
+                  {hot > 0 && i === 0 && (
+                    <h3 className="flex items-center gap-1.5 px-1 text-sm font-bold text-error">
+                      <Flame className="w-4 h-4" /> Hoří <span className="font-normal text-on-surface-variant">· podle termínu</span>
+                    </h3>
+                  )}
+                  {hot > 0 && i === hot && (
+                    <h3 className="px-1 pt-1 text-sm font-bold text-on-surface-variant">Ostatní</h3>
+                  )}
+                  <div data-task-id={t.id} data-task-hot={i < hot ? '' : undefined} className="relative">
                     {mark?.id === t.id && (
                       <span aria-hidden="true" className={`absolute inset-x-1 h-1 rounded-full bg-primary z-10 ${mark.after ? '-bottom-1.5' : '-top-1.5'}`} />
                     )}
                     <TaskCard task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop}
-                      reorder={status !== 'DONE' && list.length > 1 ? reorder : null}
+                      reorder={status !== 'DONE' && i >= hot && calm > 1 ? reorder : null}
                       onOpen={open} onMove={move} />
                   </div>
+                  </React.Fragment>
                 ))}
                 {status === 'DONE' && showAllDone && (
                   <p className="text-sm text-on-surface-variant px-1">Hotové starší než {DONE_LOAD_DAYS} dní se už nezobrazují.</p>
