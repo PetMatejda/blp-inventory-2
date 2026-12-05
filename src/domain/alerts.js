@@ -3,17 +3,20 @@
 //
 // severity: 'critical' (act now) | 'warning' (soon) | 'info' (good to know)
 // target:   where a tap leads — { tab: 'vehicles', vehicleId } | { tab: 'catalog', warehouseTab, catalogId? }
-//           | { tab: 'packing', jobId } | { tab: 'tasks', taskId }
+//           | { tab: 'packing', jobId } | { tab: 'tasks', taskId } | { tab: 'personal' }
 import { vehicleAlerts } from './vehicles.js';
 import { plural } from './labels.js';
 import { overdueTasks } from './tasks.js';
+import { missingDays } from './attendance.js';
 
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 };
-const GROUP_RANK = { vehicles: 0, stock: 1, jobs: 2, tasks: 3 };
-export const ALERT_GROUPS = { vehicles: 'Auta', stock: 'Sklad', jobs: 'Zakázky', tasks: 'Úkoly' };
+const GROUP_RANK = { vehicles: 0, stock: 1, jobs: 2, tasks: 3, attendance: 4 };
+export const ALERT_GROUPS = { vehicles: 'Auta', stock: 'Sklad', jobs: 'Zakázky', tasks: 'Úkoly', attendance: 'Docházka' };
+const DOW = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+const fmtDay = (iso) => `${DOW[new Date(`${iso}T12:00:00`).getDay()]} ${+iso.slice(8, 10)}. ${+iso.slice(5, 7)}.`;
 const ks = (n) => `${n} ks`;
 
-export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], catalog = [], jobs = [], jobItems = [], stocktakes = [], tasks = [], uid = '' }, today) {
+export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], catalog = [], jobs = [], jobItems = [], stocktakes = [], tasks = [], attendance = [], uid = '' }, today) {
   const alerts = [];
   const nameOf = (id) => catalog.find((c) => c.id === id)?.name || id;
 
@@ -87,6 +90,7 @@ export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], 
   // Tasks after the deadline: mine and nobody's are urgent, the ones I gave to
   // someone else are only a warning (I cannot do them, but I want to know).
   for (const { task, days, mine } of overdueTasks(tasks, today, uid)) {
+    if (String(task.sourceKey || '').startsWith('vehicle-')) continue; // the vehicle alert above already says it
     const who = !task.assigneeUid ? 'nikdo si ho nevzal' : task.assigneeUid === uid ? 'je na mně' : `má ho ${task.assigneeName || '—'}`;
     alerts.push({
       id: `task-${task.id}`, group: 'tasks', severity: mine ? 'critical' : 'warning',
@@ -94,6 +98,18 @@ export function buildAlerts({ vehicles = [], stockLevels = [], stockUnits = [], 
       detail: `Úkol ${days} ${plural(days, 'den', 'dny', 'dní')} po termínu – ${who}`,
       sortKey: -days,
       target: { tab: 'tasks', taskId: task.id },
+    });
+  }
+
+  // My attendance: workdays of the last week without a record, as one alert.
+  const missing = missingDays(attendance, uid, today);
+  if (missing.length) {
+    alerts.push({
+      id: 'attendance-missing', group: 'attendance', severity: 'warning',
+      title: `Chybí docházka za ${missing.length} ${plural(missing.length, 'den', 'dny', 'dní')}`,
+      detail: `${missing.map(fmtDay).join(', ')} – doplň v Osobní`,
+      sortKey: -missing.length,
+      target: { tab: 'personal' },
     });
   }
 

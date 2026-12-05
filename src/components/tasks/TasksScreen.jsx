@@ -1,11 +1,12 @@
 // Úkoly: K udělání → Dělá se → Hotovo. On a phone the three sections are under
 // each other (a swiped card visibly moves); on a computer they are columns and
-// cards are dragged between them. Rules: src/domain/tasks.js.
-import React, { useEffect, useMemo, useState } from 'react';
+// cards are dragged between them. Up / down in a column = priority (the grip on
+// a card, or dropping the card on its place). Rules: src/domain/tasks.js.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, User, ChevronDown, ClipboardList } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs } from '../common/Dialogs';
-import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe } from '../../domain/tasks';
+import { TASK_STATUSES, TASK_META, DONE_LOAD_DAYS, groupTasks, newForMe, vehicleTasks } from '../../domain/tasks';
 import { isoDate } from '../../domain/attendance';
 import { TaskCard } from './TaskCard';
 import { TaskSheet } from './TaskSheet';
@@ -27,7 +28,7 @@ const useMedia = (q) => {
 };
 
 export const TasksScreen = () => {
-  const { tasks, currentUser, jobs, moveTask, markAssignedSeen, navFocus, setNavFocus } = useInventory();
+  const { tasks, vehicles, currentUser, jobs, createTask, moveTask, reorderTask, openTarget, markAssignedSeen, navFocus, setNavFocus } = useInventory();
   const { toast } = useDialogs();
   const uid = currentUser?.id || '';
   const desktop = useMedia(DESKTOP);
@@ -71,26 +72,77 @@ export const TasksScreen = () => {
     try { localStorage.setItem(ONLY_MINE_KEY, next ? '1' : '0'); } catch { /* private mode */ }
   };
 
-  const cols = useMemo(() => groupTasks(tasks, { uid, onlyMine, showAllDone }), [tasks, uid, onlyMine, showAllDone]);
+  const cols = useMemo(() => {
+    const c = groupTasks(tasks, { uid, onlyMine, showAllDone });
+    // STK and vignettes that run out wait on top of "K udělání" until somebody takes them.
+    return onlyMine ? c : { ...c, TODO: [...vehicleTasks(vehicles, tasks, today), ...c.TODO] };
+  }, [tasks, vehicles, today, uid, onlyMine, showAllDone]);
   const jobName = (id) => (id ? jobs.find((j) => j.id === id)?.name || '' : '');
 
   const move = (task, dir) => {
+    if (task.auto) {
+      // Taking an automatic card makes it a real task of mine, in progress.
+      const made = createTask({
+        title: task.title, note: task.note, dueDate: task.dueDate, sourceKey: task.sourceKey,
+        assigneeUid: uid, assigneeName: currentUser?.name || '', status: 'DOING',
+      });
+      if (made.error) { toast({ text: made.error }); return; }
+      toast({ text: `Vzal(a) sis to: ${task.title}` });
+      return;
+    }
     const r = moveTask(task.id, dir);
     if (!r) return;
     toast({ text: `${TASK_META[r.status].label}: ${task.title}`, actionLabel: 'Vrátit', onAction: r.undo });
   };
 
+  // Order in a column. `mark` = where the dragged card would land: { id, after }.
+  const [mark, setMark] = useState(null);
+  const dragId = useRef(null);
+  const showMark = (m) => setMark((old) => (old?.id === m?.id && old?.after === m?.after ? old : m));
+  /** The card under height `y` in the task's column: land before it, or after the last one. */
+  const placeAt = (task, y) => {
+    const cards = [...document.querySelectorAll(`[data-task-col="${task.status}"] [data-task-id]`)]
+      .filter((el) => el.dataset.taskId !== task.id);
+    if (!cards.length) return null;
+    const below = cards.find((el) => { const r = el.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    return below ? { id: below.dataset.taskId, after: false } : { id: cards[cards.length - 1].dataset.taskId, after: true };
+  };
+  const reorder = {
+    onMove: (task, y) => showMark(placeAt(task, y)),
+    onEnd: (task, y) => {
+      const m = y === null ? null : placeAt(task, y);
+      setMark(null);
+      if (m) reorderTask(task.id, m.id, m.after);
+    },
+    onNudge: (task, step) => {
+      const list = cols[task.status] || [];
+      const other = list[list.findIndex((t) => t.id === task.id) + step];
+      if (other) reorderTask(task.id, other.id, step > 0);
+    },
+    onDragId: (id) => { dragId.current = id; if (!id) setMark(null); },
+  };
+
   const total = cols.TODO.length + cols.DOING.length + cols.DONE.length;
 
   const dropProps = (status) => (desktop ? {
-    onDragOver: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropCol(status); },
-    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropCol(null); },
+    onDragOver: (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const dragged = tasks.find((t) => t.id === dragId.current);
+      // In its own column the card changes place; in another one it changes status.
+      if (dragged && dragged.status === status && status !== 'DONE') { setDropCol(null); showMark(placeAt(dragged, e.clientY)); }
+      else { setDropCol(status); showMark(null); }
+    },
+    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setDropCol(null); setMark(null); } },
     onDrop: (e) => {
       e.preventDefault();
       setDropCol(null);
       const id = e.dataTransfer.getData('text/task-id');
       const task = tasks.find((t) => t.id === id);
-      if (task && task.status !== status) move(task, status);
+      if (!task) return;
+      if (task.status !== status) move(task, status);
+      else if (status !== 'DONE') reorder.onEnd(task, e.clientY);
+      setMark(null);
     },
   } : {});
 
@@ -111,7 +163,7 @@ export const TasksScreen = () => {
         <div className="bg-card-bg border border-outline-variant rounded-2xl p-8 text-center text-on-surface-variant flex flex-col items-center gap-3 mt-2">
           <ClipboardList className="w-12 h-12 text-outline/50" />
           <p className="text-base">{onlyMine ? 'Nemáš žádný úkol.' : 'Zatím tu nejsou žádné úkoly.'}</p>
-          <p className="text-sm">{desktop ? 'Úkol posuneš přetažením do jiného sloupce.' : 'Úkol posuneš swipem doprava, zpět swipem doleva.'}</p>
+          <p className="text-sm">{desktop ? 'Úkol posuneš přetažením do jiného sloupce.' : 'Úkol posuneš swipem doprava, zpět swipem doleva.'} Pořadí určíš tažením nahoru a dolů.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start">
@@ -119,7 +171,7 @@ export const TasksScreen = () => {
             const meta = TASK_META[status];
             const list = cols[status];
             return (
-              <section key={status} aria-label={meta.label} {...dropProps(status)}
+              <section key={status} aria-label={meta.label} data-task-col={status} {...dropProps(status)}
                 className={`flex flex-col gap-2 lg:bg-surface-container lg:rounded-2xl lg:p-2 lg:min-h-[200px] lg:border ${dropCol === status ? 'lg:border-primary lg:ring-2 lg:ring-primary/30' : 'lg:border-outline-variant/60'}`}>
                 <h2 className="flex items-center gap-2 text-sm font-bold tracking-wide text-on-surface-variant px-1 pt-1">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: meta.color }} aria-hidden="true" />
@@ -130,8 +182,14 @@ export const TasksScreen = () => {
                   <p className="text-sm text-on-surface-variant px-1 pb-1">{status === 'DOING' ? 'Nikdo na ničem nedělá.' : status === 'DONE' ? 'Zatím nic hotového.' : 'Nic nečeká.'}</p>
                 )}
                 {list.map((t) => (
-                  <TaskCard key={t.id} task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop}
-                    onOpen={(task) => setSheet({ task })} onMove={move} />
+                  <div key={t.id} data-task-id={t.auto ? undefined : t.id} className="relative">
+                    {mark?.id === t.id && (
+                      <span aria-hidden="true" className={`absolute inset-x-1 h-1 rounded-full bg-primary z-10 ${mark.after ? '-bottom-1.5' : '-top-1.5'}`} />
+                    )}
+                    <TaskCard task={t} uid={uid} jobName={jobName(t.jobId)} today={today} isNew={fresh.has(t.id)} draggable={desktop && !t.auto}
+                      reorder={status !== 'DONE' && !t.auto && list.filter((x) => !x.auto).length > 1 ? reorder : null}
+                      onOpen={(task) => (task.auto ? openTarget({ tab: 'vehicles', vehicleId: task.vehicleId }) : setSheet({ task }))} onMove={move} />
+                  </div>
                 ))}
                 {status === 'DONE' && showAllDone && (
                   <p className="text-sm text-on-surface-variant px-1">Hotové starší než {DONE_LOAD_DAYS} dní se už nezobrazují.</p>

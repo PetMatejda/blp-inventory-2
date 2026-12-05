@@ -1,7 +1,7 @@
 // Úkoly (collection `tasks`): create, edit, move between columns, delete.
 // Rules: src/domain/tasks.js. No audit entries – a task moves often and keeps
 // who/when on itself (createdBy, statusAt, doneBy…); the audit log stays for gear.
-import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe } from '../domain/tasks.js';
+import { validateTask, cleanTask, movePatch, moveToPatch, undoPatch, assignPatch, newForMe, groupTasks, reorderPatches } from '../domain/tasks.js';
 
 /** @param getUser () => { id, name, email } of the signed-in person */
 export function createTaskActions({ repo, getState, getUser }) {
@@ -24,7 +24,10 @@ export function createTaskActions({ repo, getState, getUser }) {
         ...fields,
         assignedAt: '', assignedByUid: '', assignedByName: '', assigneeSeenAt: '',
         ...assignPatch('', fields.assigneeUid, user, ts),
-        status: 'TODO',
+        status: input?.status === 'DOING' ? 'DOING' : 'TODO',
+        order: null,
+        // Set for a task taken from an automatic card (STK, vignette): see vehicleTasks.
+        sourceKey: String(input?.sourceKey || ''),
         statusAt: ts,
         createdAt: ts,
         createdBy: user.id,
@@ -63,6 +66,21 @@ export function createTaskActions({ repo, getState, getUser }) {
       if (!patch) return null;
       repo.update('tasks', id, patch);
       return { status: patch.status, undo: () => repo.update('tasks', id, undoPatch(old, now(), getUser())) };
+    },
+
+    /**
+     * Priority by position: the task lands before / after `anchorId` in its column.
+     * Returns false when nothing changed.
+     */
+    reorderTask(id, anchorId, after = false) {
+      const task = find(id);
+      if (!task || task.status === 'DONE') return false;
+      const column = groupTasks(all(), { showAllDone: true })[task.status] || [];
+      const patches = reorderPatches(column, id, anchorId, after);
+      const ts = now();
+      const by = getUser()?.name || '';
+      for (const p of patches) repo.update('tasks', p.id, p.id === id ? { order: p.order, updatedAt: ts, updatedBy: by } : { order: p.order });
+      return patches.length > 0;
     },
 
     /** I have seen the tasks others gave me (the board was open): the "nové" mark goes away. */

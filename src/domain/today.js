@@ -1,7 +1,7 @@
 // Přehled › Dnes: what the home screen shows above the job list.
 // Pure, tested (tests/today.test.js). Nothing here nags: a part with nothing
 // to say is left out; only the week strip is always there.
-import { isWorkday, defaultTimes } from './attendance.js';
+import { isWorkday, defaultTimes, missingDays, MISSING_DAYS } from './attendance.js';
 import { buildAgenda } from './productionCalendar.js';
 import { plural } from './labels.js';
 
@@ -10,8 +10,7 @@ export const AGENDA_LIMIT = 4;
 
 /** Days ahead shown in the week strip (today included). */
 export const WEEK_DAYS = 7;
-/** How many days back a missing attendance record is still mentioned. */
-export const MISSING_DAYS = 7;
+export { MISSING_DAYS };
 
 const shiftIso = (iso, n) => {
   const d = new Date(`${iso}T12:00:00`);
@@ -34,14 +33,8 @@ export function buildToday({ today, uid, attendance = [], calendar = null, jobs 
   const defaults = defaultTimes(mine);
   const attendanceTile = uid && isWorkday(today) && !filled.has(today) ? { date: today, defaults } : null;
 
-  // Past days: only for people who already keep attendance here, and never
-  // before their first record – nobody is asked to fill in history.
-  const first = mine.reduce((min, r) => (r.date && r.date < min ? r.date : min), today);
-  const missing = [];
-  for (let i = MISSING_DAYS; i >= 1; i -= 1) {
-    const date = shiftIso(today, -i);
-    if (date > first && isWorkday(date) && !filled.has(date)) missing.push({ date, defaults });
-  }
+  // Past days without my record (rules: missingDays in attendance.js).
+  const missing = missingDays(attendance, uid, today).map((date) => ({ date, defaults }));
 
   const all = buildAgenda({ calendar, jobs, from: today, days: WEEK_DAYS });
   const byDate = new Map(all.map((d) => [d.date, d.items]));

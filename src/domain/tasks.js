@@ -1,7 +1,9 @@
 // Úkoly (collection `tasks`): a simple board with three columns.
 // Pure, tested (tests/tasks.test.js). Swipe right = one step forward,
-// swipe left = one step back; nothing else to learn.
+// swipe left = one step back; up and down = priority (field `order`, no
+// priority picker: what is higher goes first).
 import { isApprovedEmail } from '../../api/_lib/approvedEmails.js';
+import { vehicleAlerts, DEADLINES } from './vehicles.js';
 
 export const TASK_STATUSES = ['TODO', 'DOING', 'DONE'];
 
@@ -113,7 +115,8 @@ export function cleanTask({ title = '', note = '', assigneeUid = '', assigneeNam
 export function movePatch(task, dir, user, nowIso) {
   const to = stepStatus(statusOf(task), dir);
   if (!to) return null;
-  const patch = { status: to, statusAt: nowIso, updatedAt: nowIso, updatedBy: user?.name || '' };
+  // A new column: the task goes to its end, the place it had no longer applies.
+  const patch = { status: to, statusAt: nowIso, updatedAt: nowIso, updatedBy: user?.name || '', order: null };
   if (to === 'DOING' && !task.assigneeUid && user?.id) {
     patch.assigneeUid = user.id;
     patch.assigneeName = user.name || '';
@@ -146,18 +149,51 @@ export function moveToPatch(task, to, user, nowIso) {
 
 /** The fields movePatch can change, as they are now (for "Vrátit"). */
 export function undoPatch(task, nowIso, user) {
-  const keys = ['status', 'statusAt', 'assigneeUid', 'assigneeName', 'doneAt', 'doneByUid', 'doneByName'];
+  const keys = ['status', 'statusAt', 'order', 'assigneeUid', 'assigneeName', 'doneAt', 'doneByUid', 'doneByName'];
   const out = { updatedAt: nowIso, updatedBy: user?.name || '' };
   for (const k of keys) out[k] = task[k] ?? '';
+  if (!hasOrder(task)) out.order = null;
   return out;
+}
+
+/** A task somebody placed by hand has a number in `order`; lower = higher on the board. */
+const hasOrder = (t) => typeof t?.order === 'number' && Number.isFinite(t.order);
+const byOrder = (a, b) => {
+  const x = hasOrder(a) ? a.order : Infinity;
+  const y = hasOrder(b) ? b.order : Infinity;
+  return x === y ? 0 : x < y ? -1 : 1;
+};
+const ORDER_STEP = 1000;
+
+/**
+ * Moving a task up or down in its column: it lands before / after `anchorId`.
+ * `column` = the whole column as the board sorts it (not only "Jen moje").
+ * Tasks from the top down to the moved one get a fixed place; the rest below
+ * stays sorted by deadline and age as before.
+ * @returns [{ id, order }] only for tasks whose `order` changes ([] = nothing to do)
+ */
+export function reorderPatches(column = [], id, anchorId, after = false) {
+  const task = column.find((t) => t.id === id);
+  const rest = column.filter((t) => t.id !== id);
+  const at = rest.findIndex((t) => t.id === anchorId);
+  if (!task || at === -1) return [];
+  const next = [...rest];
+  next.splice(at + (after ? 1 : 0), 0, task);
+  if (next.every((t, i) => t.id === column[i].id)) return [];
+  let last = next.indexOf(task);
+  next.forEach((t, i) => { if (hasOrder(t) && i > last) last = i; });
+  return next.slice(0, last + 1)
+    .map((t, i) => ({ id: t.id, order: (i + 1) * ORDER_STEP, old: t.order }))
+    .filter((p) => p.old !== p.order)
+    .map(({ id: pid, order }) => ({ id: pid, order }));
 }
 
 const daysBefore = (iso, days) => new Date(new Date(iso).getTime() - days * 86400000).toISOString();
 
 /**
  * Columns for the board.
- * K udělání and Dělá se: tasks with a deadline first (nearest first), then
- * the oldest (it waits longest) / the longest in progress.
+ * K udělání and Dělá se: tasks placed by hand first (`order`), then tasks
+ * with a deadline (nearest first), then the oldest / the longest in progress.
  * Hotovo: newest first, only the last DONE_DAYS unless showAllDone.
  */
 export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Date().toISOString(), showAllDone = false } = {}) {
@@ -172,15 +208,15 @@ export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Dat
   }
   const by = (field, dir = 1) => (a, b) => dir * String(a[field] || a.createdAt || '').localeCompare(String(b[field] || b.createdAt || ''));
   const byDue = (a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'));
-  cols.TODO.sort((a, b) => byDue(a, b) || by('createdAt')(a, b));
-  cols.DOING.sort((a, b) => byDue(a, b) || by('statusAt')(a, b));
+  cols.TODO.sort((a, b) => byOrder(a, b) || byDue(a, b) || by('createdAt')(a, b));
+  cols.DOING.sort((a, b) => byOrder(a, b) || byDue(a, b) || by('statusAt')(a, b));
   cols.DONE.sort(by('doneAt', -1));
   return { ...cols, doneHidden };
 }
 
 /**
  * Přehled › Moje úkoly: my open tasks, the most pressing first – nearest
- * deadline, then the ones in progress, then the oldest.
+ * deadline, then the ones in progress, then my order on the board, then the oldest.
  * @returns {{ items: object[], more: number }}
  */
 export function myTopTasks(tasks = [], uid = '', limit = 3) {
@@ -189,8 +225,36 @@ export function myTopTasks(tasks = [], uid = '', limit = 3) {
     .filter((t) => t.assigneeUid === uid && statusOf(t) !== 'DONE')
     .sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))
       || (statusOf(b) === 'DOING') - (statusOf(a) === 'DOING')
+      || byOrder(a, b)
       || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
   return { items: mine.slice(0, limit), more: Math.max(0, mine.length - limit) };
+}
+
+/**
+ * STK and motorway vignettes that run out, as cards in "K udělání" until
+ * somebody takes them. They are not stored: taking one creates a real task
+ * with the same `sourceKey`, and the card is gone. A new deadline on the
+ * vehicle = a new key, so next year's card appears again.
+ * @returns tasks with `auto: true` (id 'auto:<sourceKey>'), most urgent first
+ */
+export function vehicleTasks(vehicles = [], tasks = [], today) {
+  const taken = new Set(tasks.map((t) => t.sourceKey).filter(Boolean));
+  const out = [];
+  for (const v of vehicles) {
+    if (v.active === false) continue;
+    for (const s of vehicleAlerts(v, today)) {
+      const sourceKey = `vehicle-${v.id}-${s.kind}-${v[DEADLINES[s.kind].field]}`;
+      if (taken.has(sourceKey)) continue;
+      const what = s.kind === 'stk' ? 'Zajistit STK' : 'Koupit dálniční známku';
+      out.push({
+        id: `auto:${sourceKey}`, auto: true, sourceKey, vehicleId: v.id, status: 'TODO',
+        title: `${what}: ${[v.name, v.plate].filter(Boolean).join(' ')}`.slice(0, TITLE_MAX),
+        note: `${s.text}. Po vyřízení zapiš nové datum v Autech.`,
+        dueDate: s.due, assigneeUid: '', assigneeName: '', jobId: '', days: s.days,
+      });
+    }
+  }
+  return out.sort((a, b) => a.days - b.days);
 }
 
 /** Badge in the bottom bar: my tasks not done yet. */

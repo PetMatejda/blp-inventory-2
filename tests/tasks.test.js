@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   stepStatus, swipeLabel, moveToPatch, validateTask, cleanTask, movePatch, undoPatch, groupTasks, myOpenCount, teamMembers, initials, DONE_DAYS,
-  dueInfo, overdueTasks, newForMe, assignPatch,
+  dueInfo, overdueTasks, newForMe, assignPatch, reorderPatches, vehicleTasks,
 } from '../src/domain/tasks.js';
 
 const NOW = '2026-12-05T10:00:00.000Z';
@@ -150,5 +150,70 @@ describe('úkoly – termín a nově přiřazené', () => {
       { id: 'soon', status: 'TODO', createdAt: '2026-11-04', dueDate: '2026-12-06' },
     ], { nowIso: NOW });
     expect(g.TODO.map((t) => t.id)).toEqual(['soon', 'later', 'old']);
+  });
+});
+
+describe('Úkoly › pořadí (priorita posunem)', () => {
+  const col = (list) => groupTasks(list).TODO.map((t) => t.id);
+  const apply = (list, patches) => list.map((t) => ({ ...t, ...(patches.find((p) => p.id === t.id) || {}) }));
+  const base = [
+    { id: 'a', status: 'TODO', createdAt: '2026-11-01' },
+    { id: 'b', status: 'TODO', createdAt: '2026-11-02' },
+    { id: 'c', status: 'TODO', createdAt: '2026-11-03' },
+    { id: 'd', status: 'TODO', createdAt: '2026-11-04' },
+  ];
+
+  it('moves a task up and fixes only the tasks down to its new place', () => {
+    const patches = reorderPatches(groupTasks(base).TODO, 'c', 'a', false);
+    expect(patches).toEqual([{ id: 'c', order: 1000 }]);
+    expect(col(apply(base, patches))).toEqual(['c', 'a', 'b', 'd']);
+  });
+
+  it('moves a task down: everything above it gets a place', () => {
+    const patches = reorderPatches(groupTasks(base).TODO, 'a', 'c', true);
+    expect(patches.map((p) => p.id)).toEqual(['b', 'c', 'a']);
+    expect(col(apply(base, patches))).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('keeps earlier manual places and does nothing when the place is the same', () => {
+    let list = apply(base, reorderPatches(groupTasks(base).TODO, 'd', 'a', false)); // d a b c
+    list = apply(list, reorderPatches(groupTasks(list).TODO, 'c', 'a', false));    // d c a b
+    expect(col(list)).toEqual(['d', 'c', 'a', 'b']);
+    expect(reorderPatches(groupTasks(list).TODO, 'c', 'd', true)).toEqual([]);
+    expect(reorderPatches(groupTasks(list).TODO, 'c', 'nope', true)).toEqual([]);
+  });
+
+  it('a hand-placed task goes before a deadline; a new task waits at the end', () => {
+    const list = [
+      { id: 'due', status: 'TODO', createdAt: '2026-11-05', dueDate: '2026-12-06' },
+      { id: 'top', status: 'TODO', createdAt: '2026-11-06', order: 1000 },
+      { id: 'new', status: 'TODO', createdAt: '2026-11-07' },
+    ];
+    expect(col(list)).toEqual(['top', 'due', 'new']);
+  });
+
+  it('changing the column forgets the place, "Vrátit" brings it back', () => {
+    const task = { id: 'a', status: 'TODO', order: 2000 };
+    const patch = movePatch(task, 1, { id: 'me', name: 'Já' }, '2026-12-05T10:00:00.000Z');
+    expect(patch.order).toBeNull();
+    expect(undoPatch(task, '2026-12-05T10:01:00.000Z', { name: 'Já' }).order).toBe(2000);
+  });
+});
+
+describe('Úkoly › automatické karty z Aut', () => {
+  const vehicles = [
+    { id: 'v1', name: 'Sprinter', plate: '1AB 2345', stkDue: '2026-11', vignetteDue: '2027-12-31' },
+    { id: 'v2', name: 'Viano', plate: '2CD 0001', stkDue: '2028-01', vignetteDue: '2026-12-20' },
+    { id: 'v3', name: 'Stará', plate: '3EF 0002', stkDue: '2026-01', active: false },
+  ];
+  it('offers STK and vignettes that run out until somebody takes them', () => {
+    const cards = vehicleTasks(vehicles, [], '2026-12-05');
+    expect(cards.map((c) => c.title)).toEqual(['Zajistit STK: Sprinter 1AB 2345', 'Koupit dálniční známku: Viano 2CD 0001']);
+    expect(cards[0]).toMatchObject({ auto: true, status: 'TODO', vehicleId: 'v1', dueDate: '2026-11-30', sourceKey: 'vehicle-v1-stk-2026-11' });
+    const taken = [{ id: 't', status: 'DOING', sourceKey: 'vehicle-v1-stk-2026-11' }];
+    expect(vehicleTasks(vehicles, taken, '2026-12-05').map((c) => c.vehicleId)).toEqual(['v2']);
+    // A new STK date on the vehicle: nothing to do now, and next time it is a new card.
+    expect(vehicleTasks([{ ...vehicles[0], stkDue: '2028-11' }], taken, '2026-12-05')).toEqual([]);
+    expect(vehicleTasks([{ ...vehicles[0], stkDue: '2028-11' }], taken, '2028-11-01').map((c) => c.sourceKey)).toContain('vehicle-v1-stk-2028-11');
   });
 });

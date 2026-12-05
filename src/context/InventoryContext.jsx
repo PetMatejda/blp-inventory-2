@@ -531,6 +531,7 @@ export const InventoryProvider = ({ children }) => {
         createTask: taskActions.createTask,
         updateTask: taskActions.updateTask,
         moveTask: taskActions.moveTask,
+        reorderTask: taskActions.reorderTask,
         deleteTask: taskActions.deleteTask,
         markAssignedSeen: taskActions.markAssignedSeen,
         attendance,

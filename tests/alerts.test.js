@@ -52,3 +52,17 @@ describe('upozornění', () => {
     expect(buildAlerts({}, TODAY)).toEqual([]);
   });
 });
+
+describe('Upozornění › docházka', () => {
+  it('one warning for my missing workdays of the last week, none for a newcomer', () => {
+    const attendance = [
+      { uid: 'me', date: '2026-12-01', type: 'SKLAD', from: '08:00', to: '16:00' },
+      { uid: 'me', date: '2026-12-03', type: 'SKLAD', from: '08:00', to: '16:00' },
+    ];
+    const mine = buildAlerts({ attendance, uid: 'me' }, '2026-12-05').filter((a) => a.group === 'attendance');
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ severity: 'warning', title: 'Chybí docházka za 2 dny', target: { tab: 'personal' } });
+    expect(mine[0].detail).toContain('St 2. 12., Pá 4. 12.');
+    expect(buildAlerts({ attendance, uid: 'new' }, '2026-12-05').filter((a) => a.group === 'attendance')).toEqual([]);
+  });
+});

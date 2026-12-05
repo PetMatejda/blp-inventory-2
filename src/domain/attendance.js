@@ -180,3 +180,27 @@ export function defaultTimes(records) {
 
 export const fmtHours = (h) => `${(Math.round(h * 10) / 10).toLocaleString('cs-CZ')} h`;
 export const fmtDays = (d) => (Math.round(d * 10) / 10).toLocaleString('cs-CZ');
+
+/** How many days back a missing attendance record is still mentioned (Přehled, Upozornění). */
+export const MISSING_DAYS = 7;
+
+/**
+ * Workdays of the last `daysBack` days (today not included) without my record.
+ * Only for people who already keep attendance here, and never before their
+ * first record – nobody is asked to fill in history.
+ * @returns string[] dates YYYY-MM-DD, oldest first
+ */
+export function missingDays(records = [], uid = '', today = isoDate(new Date()), daysBack = MISSING_DAYS) {
+  if (!uid) return [];
+  const mine = records.filter((r) => r.uid === uid);
+  const filled = new Set(mine.map((r) => r.date));
+  const first = mine.reduce((min, r) => (r.date && r.date < min ? r.date : min), today);
+  const out = [];
+  for (let i = daysBack; i >= 1; i -= 1) {
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() - i);
+    const date = isoDate(d);
+    if (date > first && isWorkday(date) && !filled.has(date)) out.push(date);
+  }
+  return out;
+}

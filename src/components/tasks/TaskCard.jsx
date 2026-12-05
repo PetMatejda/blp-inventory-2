@@ -1,8 +1,9 @@
 // One task on the board. Swipe right = one step forward, left = one step back
 // (same threshold, buzz and "Vrátit" as the packing cards). Tap = detail.
 // On a computer (columns side by side) the card is dragged to a column instead.
+// The grip on the right is dragged up / down to change the order (= priority).
 import React, { useRef, useState } from 'react';
-import { Link2, Check, UserPlus, ArrowRight, ArrowLeft, CalendarClock } from 'lucide-react';
+import { Link2, Check, UserPlus, ArrowRight, ArrowLeft, CalendarClock, GripVertical, Truck } from 'lucide-react';
 import { TASK_META, swipeLabel, initials, dueInfo } from '../../domain/tasks';
 
 const SWIPE_THRESHOLD = 72;
@@ -18,12 +19,44 @@ export const Avatar = ({ name, mine = false }) => (
   </span>
 );
 
-export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onMove, draggable = false }) => {
+export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onMove, draggable = false, reorder = null }) => {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const start = useRef(null); // { x, y, horiz }
   const crossed = useRef(false);
   const swiped = useRef(false);
+
+  // Dragging the grip: the card follows the finger; TasksScreen shows where it lands.
+  const [dy, setDy] = useState(0);
+  const grip = useRef(null); // page Y where the drag started
+  const pageY = (e) => e.clientY + window.scrollY;
+  const gripDown = (e) => {
+    if (e.button > 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    grip.current = pageY(e);
+  };
+  const gripMove = (e) => {
+    if (grip.current === null) return;
+    // Near the screen edge the page scrolls along.
+    if (e.clientY < 90) window.scrollBy(0, -14);
+    else if (e.clientY > window.innerHeight - 110) window.scrollBy(0, 14);
+    setDy(pageY(e) - grip.current);
+    reorder.onMove(task, e.clientY);
+  };
+  const gripEnd = (drop) => (e) => {
+    if (grip.current === null) return;
+    grip.current = null;
+    setDy(0);
+    reorder.onEnd(task, drop ? e.clientY : null);
+  };
+  const gripKey = (e) => {
+    const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    reorder.onNudge(task, step);
+  };
 
   const meta = TASK_META[task.status] || TASK_META.TODO;
   const fwd = swipeLabel(task, 1);
@@ -78,7 +111,8 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
   const hintColor = showForward ? (TASK_META[task.status === 'TODO' ? 'DOING' : 'DONE']?.color) : '';
 
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-surface-container select-none">
+    <div className={`relative rounded-2xl overflow-hidden bg-surface-container select-none ${dy ? 'z-20 shadow-xl opacity-95' : ''}`}
+      style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
       {dx !== 0 && (
         <div className="absolute inset-0 flex items-center px-4 text-sm font-bold" aria-hidden="true"
           style={showForward && fwd
@@ -92,7 +126,7 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
       <div
         role="button"
         tabIndex={0}
-        aria-label={`${isNew ? 'Nový úkol: ' : ''}${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}${due ? `, ${due.label}` : ''}. Otevřít detail.`}
+        aria-label={`${isNew ? 'Nový úkol: ' : ''}${task.title}, ${meta.label}${task.assigneeName ? `, ${task.assigneeName}` : ', nepřiřazeno'}${due ? `, ${due.label}` : ''}. ${task.auto ? 'Otevřít vůz.' : 'Otevřít detail.'}`}
         onClick={open}
         onKeyDown={(e) => { if (e.key === 'Enter') onOpen(task); }}
         onPointerDown={onPointerDown}
@@ -100,7 +134,13 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         draggable={draggable}
-        onDragStart={draggable ? (e) => { e.dataTransfer.setData('text/task-id', task.id); e.dataTransfer.effectAllowed = 'move'; } : undefined}
+        onDragStart={draggable ? (e) => {
+          if (grip.current !== null) { e.preventDefault(); return; }
+          e.dataTransfer.setData('text/task-id', task.id);
+          e.dataTransfer.effectAllowed = 'move';
+          reorder?.onDragId?.(task.id);
+        } : undefined}
+        onDragEnd={draggable ? () => reorder?.onDragId?.(null) : undefined}
         className={`relative flex bg-card-bg rounded-2xl overflow-hidden border border-outline-variant/60 cursor-pointer ${dragging ? '' : 'transition-transform duration-200'} ${task.status === 'DONE' ? 'opacity-80' : ''}`}
         style={{ transform: `translateX(${dx}px)`, touchAction: 'pan-y' }}
       >
@@ -127,7 +167,9 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
                 <CalendarClock className="w-3.5 h-3.5 shrink-0" /> {due.label}
               </span>
             )}
-            {task.status === 'TODO' && <span>zadal {task.createdByName || '—'} · {fmtDate(task.createdAt)}</span>}
+            {task.auto ? (
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg border border-outline-variant text-xs font-semibold"><Truck className="w-3.5 h-3.5 shrink-0" /> automaticky z Aut</span>
+            ) : task.status === 'TODO' && <span>zadal {task.createdByName || '—'} · {fmtDate(task.createdAt)}</span>}
             {jobName && (
               <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg border border-primary/40 text-primary text-xs font-semibold max-w-full truncate">
                 <Link2 className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{jobName}</span>
@@ -146,6 +188,24 @@ export const TaskCard = ({ task, uid, jobName, today, isNew = false, onOpen, onM
             </button>
           )}
         </div>
+        {reorder && (
+          <button
+            type="button"
+            aria-label={`Změnit pořadí: ${task.title}. Táhni nahoru nebo dolů, nebo použij šipky.`}
+            title="Táhni nahoru nebo dolů"
+            onClick={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.preventDefault()}
+            onPointerDown={gripDown}
+            onPointerMove={gripMove}
+            onPointerUp={gripEnd(true)}
+            onPointerCancel={gripEnd(false)}
+            onKeyDown={gripKey}
+            className="w-11 shrink-0 self-stretch flex items-center justify-center text-outline border-l border-outline-variant/40 cursor-grab active:cursor-grabbing active:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            style={{ touchAction: 'none' }}
+          >
+            <GripVertical className="w-5 h-5" />
+          </button>
+        )}
       </div>
     </div>
   );
