@@ -178,6 +178,21 @@ export function groupTasks(tasks, { uid = '', onlyMine = false, nowIso = new Dat
   return { ...cols, doneHidden };
 }
 
+/**
+ * Přehled › Moje úkoly: my open tasks, the most pressing first – nearest
+ * deadline, then the ones in progress, then the oldest.
+ * @returns {{ items: object[], more: number }}
+ */
+export function myTopTasks(tasks = [], uid = '', limit = 3) {
+  if (!uid) return { items: [], more: 0 };
+  const mine = tasks
+    .filter((t) => t.assigneeUid === uid && statusOf(t) !== 'DONE')
+    .sort((a, b) => String(a.dueDate || '9').localeCompare(String(b.dueDate || '9'))
+      || (statusOf(b) === 'DOING') - (statusOf(a) === 'DOING')
+      || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  return { items: mine.slice(0, limit), more: Math.max(0, mine.length - limit) };
+}
+
 /** Badge in the bottom bar: my tasks not done yet. */
 export const myOpenCount = (tasks, uid) => (uid ? tasks.filter((t) => t.assigneeUid === uid && statusOf(t) !== 'DONE').length : 0);
 
