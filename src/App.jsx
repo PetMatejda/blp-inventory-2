@@ -12,6 +12,7 @@ const VehiclesScreen = lazy(() => import('./components/vehicles/VehiclesScreen')
 const AlertsScreen = lazy(() => import('./components/alerts/AlertsScreen').then((m) => ({ default: m.AlertsScreen })));
 const PersonalScreen = lazy(() => import('./components/personal/PersonalScreen').then((m) => ({ default: m.PersonalScreen })));
 const TasksScreen = lazy(() => import('./components/tasks/TasksScreen').then((m) => ({ default: m.TasksScreen })));
+const ShoppingScreen = lazy(() => import('./components/shopping/ShoppingScreen').then((m) => ({ default: m.ShoppingScreen })));
 const AuditTimeline = lazy(() => import('./components/audit/AuditTimeline').then((m) => ({ default: m.AuditTimeline })));
 
 import { NewJobModal } from './components/modals/NewJobModal';
@@ -74,6 +75,8 @@ const MainContent = () => {
       return <WarehouseScreen />;
     case 'tasks':
       return <TasksScreen />;
+    case 'shopping':
+      return <ShoppingScreen />;
     case 'vehicles':
       return <VehiclesScreen />;
     case 'alerts':

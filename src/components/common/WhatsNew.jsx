@@ -1,12 +1,12 @@
 // "Co je nového": a short card shown once per account after an update.
 // Content: src/data/whatsNew.js. Whether to show it: InventoryContext (whatsNewPending).
 import React, { useEffect } from 'react';
-import { Home, SquareKanban, Plus, CircleUserRound, Clock, Sparkles, BookOpen, Check, GripVertical, Truck } from 'lucide-react';
+import { Home, SquareKanban, Plus, CircleUserRound, Clock, Sparkles, BookOpen, Check, GripVertical, Truck, ShoppingCart } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useBackLayer } from '../../hooks/useBackLayer';
 import { WHATS_NEW } from '../../data/whatsNew';
 
-const ICONS = { home: Home, tasks: SquareKanban, plus: Plus, menu: CircleUserRound, clock: Clock, grip: GripVertical, truck: Truck };
+const ICONS = { home: Home, tasks: SquareKanban, plus: Plus, menu: CircleUserRound, clock: Clock, grip: GripVertical, truck: Truck, cart: ShoppingCart };
 
 export const WhatsNew = () => {
   const { whatsNewPending, dismissWhatsNew } = useInventory();

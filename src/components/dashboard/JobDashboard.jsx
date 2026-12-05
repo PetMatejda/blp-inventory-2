@@ -7,7 +7,7 @@ import { useBackLayer, afterLayerClosed } from '../../hooks/useBackLayer';
 import { phaseOf, phaseSummary } from '../../domain/labels';
 import { jobWhen, sortJobsForHome } from '../../domain/today';
 import { isoDate } from '../../domain/attendance';
-import { Plus, X, FolderOpen, Calendar, User, AlertTriangle, Lock, MoreVertical, Package, Truck, ChevronRight, ChevronLeft, Warehouse, Archive, SquareKanban, ScanLine, FolderPlus } from 'lucide-react';
+import { Plus, X, FolderOpen, Calendar, User, AlertTriangle, Lock, MoreVertical, Package, Truck, ChevronRight, ChevronLeft, Warehouse, Archive, SquareKanban, ScanLine, FolderPlus, ShoppingCart } from 'lucide-react';
 
 // The task form lives with the Úkoly screen; it is loaded when "Nový úkol" is first used.
 const TaskSheet = lazy(() => import('../tasks/TaskSheet').then((m) => ({ default: m.TaskSheet })));
@@ -106,7 +106,7 @@ const JobCardItem = ({ job, isSelected, today }) => {
 
 // "+" bottom right: the things people add most, in one place.
 const AddMenu = ({ onNewTask }) => {
-  const { setIsNewJobModalOpen, setIsScannerModalOpen, currentJob } = useInventory();
+  const { setIsNewJobModalOpen, setIsScannerModalOpen, currentJob, setActiveTab, setNavFocus } = useInventory();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   useBackLayer(open, close);
@@ -137,6 +137,7 @@ const AddMenu = ({ onNewTask }) => {
         {open && (
           <div role="menu" aria-label="Přidat" className="w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl bg-surface-container border border-outline-variant shadow-2xl animate-fade-in">
             <Item icon={SquareKanban} label="Nový úkol" hint="Co je potřeba udělat" onClick={go(onNewTask)} />
+            <Item icon={ShoppingCart} label="Koupit" hint="Něco došlo – na nákupní seznam" onClick={go(() => { setNavFocus({ type: 'shoppingAdd' }); setActiveTab('shopping'); })} />
             <Item icon={FolderPlus} label="Nová zakázka" onClick={go(() => setIsNewJobModalOpen(true))} />
             {canScan && <Item icon={ScanLine} label="Skenovat" hint={currentJob.name} onClick={go(() => setIsScannerModalOpen(true))} />}
           </div>

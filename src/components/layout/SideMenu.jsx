@@ -1,9 +1,10 @@
 // Side menu behind the profile button (top left): the places used less often
-// than the bottom bar – vehicles, calendar, games, change history, settings, guide.
+// than the bottom bar – shopping list, vehicles, calendar, games, change history, settings, guide.
 import React, { useEffect, useState } from 'react';
-import { Truck, CalendarDays, Gamepad2, History, Settings, BookOpen, ChevronRight, ExternalLink, User, X } from 'lucide-react';
+import { ShoppingCart, Truck, CalendarDays, Gamepad2, History, Settings, BookOpen, ChevronRight, ExternalLink, User, X } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useBackLayer, afterLayerClosed } from '../../hooks/useBackLayer';
+import { shoppingSummary } from '../../domain/shopping';
 
 const Row = ({ icon: Icon, label, hint, onClick, href, badge, critical }) => {
   const cls = 'w-full min-h-[56px] px-3 py-2 rounded-xl flex items-center gap-3 text-left active:bg-surface-container-high hover:bg-surface-container-high';
@@ -26,7 +27,7 @@ const Row = ({ icon: Icon, label, hint, onClick, href, badge, critical }) => {
 };
 
 export const SideMenu = ({ open, onClose }) => {
-  const { currentUser, alerts, setActiveTab, setNavFocus, setIsSettingsModalOpen } = useInventory();
+  const { currentUser, alerts, shopping, setActiveTab, setNavFocus, setIsSettingsModalOpen } = useInventory();
   const [avatarError, setAvatarError] = useState(false);
   useBackLayer(open, onClose);
   // Escape closes the menu on a computer.
@@ -40,6 +41,7 @@ export const SideMenu = ({ open, onClose }) => {
 
   const vehicleAlerts = alerts.filter((a) => a.group === 'vehicles');
   const vehicleBadge = new Set(vehicleAlerts.map((a) => a.target.vehicleId)).size;
+  const toBuy = shoppingSummary(shopping);
   const go = (fn) => () => { onClose(); afterLayerClosed(fn); };
 
   return (
@@ -61,6 +63,7 @@ export const SideMenu = ({ open, onClose }) => {
         </div>
 
         <div className="p-2 flex flex-col gap-0.5">
+          <Row icon={ShoppingCart} label="Nákup" hint={toBuy.count ? toBuy.preview : 'Co na firmě došlo'} badge={toBuy.count} onClick={go(() => setActiveTab('shopping'))} />
           <Row icon={Truck} label="Auta" hint="STK, dálniční známky, vozový park" badge={vehicleBadge}
             critical={vehicleAlerts.some((a) => a.severity === 'critical')} onClick={go(() => setActiveTab('vehicles'))} />
           <Row icon={CalendarDays} label="Kalendář jobů" hint="Co se bude dělat" onClick={go(() => { setNavFocus({ type: 'calendar' }); setActiveTab('personal'); })} />

@@ -85,6 +85,14 @@ service cloud.firestore {
       allow delete: if isApprovedUser() && resource.data.createdBy == request.auth.uid;
     }
 
+    // Nákup (src/domain/shopping.js): jeden společný seznam. Schválení čtou, přidávají
+    // pod svým jménem, odškrtávají a mažou i cizí položky; kdo položku přidal, nejde změnit.
+    match /shopping/{id} {
+      allow read, delete: if isApprovedUser();
+      allow create: if isApprovedUser() && request.resource.data.addedBy == request.auth.uid;
+      allow update: if isApprovedUser() && request.resource.data.addedBy == resource.data.addedBy;
+    }
+
     // Hry v Osobní („Udrž balón“ = gameScores, „Filmový kvíz“ = quizScores,
     // „Silikonová lázeň“ = flatScores): žebříček čtou
     // všichni schválení, každý zapisuje jen svůj výsledek (dokument {uid}_{týden}, pole uid =

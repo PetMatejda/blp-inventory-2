@@ -171,6 +171,26 @@ describe('úkoly', () => {
   });
 });
 
+describe('nákup', () => {
+  const item = (addedBy) => ({ name: 'Kafe', note: '', addedBy, addedByName: 'Petr', boughtAt: '' });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'shopping/theirs'), item('someone-else'));
+    });
+  });
+  it('schválení čtou, přidávají pod svým jménem, odškrtávají a mažou i cizí položky', async () => {
+    await assertSucceeds(getDoc(doc(member(), 'shopping/theirs')));
+    await assertSucceeds(setDoc(doc(member(), 'shopping/new'), item('member')));
+    await assertSucceeds(updateDoc(doc(member(), 'shopping/theirs'), { boughtAt: '2026-12-07T10:00:00.000Z', boughtByUid: 'member' }));
+    await assertSucceeds(deleteDoc(doc(member(), 'shopping/theirs')));
+  });
+  it('cizí nečtou a autora nejde podvrhnout ani změnit', async () => {
+    await assertFails(getDoc(doc(db('u', { email: 'cizi@example.com', email_verified: true }), 'shopping/theirs')));
+    await assertFails(setDoc(doc(member(), 'shopping/fake'), item('someone-else')));
+    await assertFails(updateDoc(doc(member(), 'shopping/theirs'), { addedBy: 'member' }));
+  });
+});
+
 describe.each(['gameScores', 'quizScores', 'flatScores'])('hry – žebříček %s', (col) => {
   const score = (uid, best, week = '2026-W47') => ({ uid, userName: 'Petr', week, best, plays: 1 });
   beforeEach(async () => {

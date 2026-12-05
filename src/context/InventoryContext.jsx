@@ -6,6 +6,7 @@ import { createStockActions } from '../services/stockActions';
 import { createVehicleActions } from '../services/vehicleActions';
 import { createAttendanceActions } from '../services/attendanceActions';
 import { createTaskActions } from '../services/taskActions';
+import { createShoppingActions } from '../services/shoppingActions';
 import { teamMembers } from '../domain/tasks';
 import { WHATS_NEW } from '../data/whatsNew';
 import { createGameActions } from '../services/gameActions';
@@ -23,7 +24,7 @@ const EMPTY_DATA = {
   jobs: [], jobItems: [], catalog: [], consumables: [], auditLogs: [],
   stockLevels: [], stockUnits: [], movements: [], stocktakes: [], stocktakeLines: [],
   vehicles: [], attendance: [], gameScores: [], quizScores: [], flatScores: [],
-  tasks: [], users: [],
+  tasks: [], users: [], shopping: [],
 };
 // Single documents in `meta` used by the Osobní screen.
 const PERSONAL_LINKS_DOC = ['meta', 'personalLinks'];
@@ -135,6 +136,7 @@ export const InventoryProvider = ({ children }) => {
       // A refused attendance write (e.g. rules not published yet) must not lock the whole app.
       if (isPermissionError(err) && /attendance/.test(what)) showNotice('⚠️ Docházku se nepodařilo uložit – chybí oprávnění.');
       else if (isPermissionError(err) && /tasks/.test(what)) showNotice('⚠️ Úkol se nepodařilo uložit – chybí oprávnění.');
+      else if (isPermissionError(err) && /shopping/.test(what)) showNotice('⚠️ Nákup se nepodařilo uložit – chybí oprávnění.');
       // The games are only for fun: a refused result (rules not published yet) stays silent.
       else if (isPermissionError(err) && /Scores/.test(what)) console.warn('[Context] Game score refused:', err);
       // Own profile (the "seen the news" mark) is not worth locking the app either.
@@ -173,6 +175,12 @@ export const InventoryProvider = ({ children }) => {
   ]), [repo]);
 
   const taskActions = useMemo(() => createTaskActions({
+    repo,
+    getState: () => dataRef.current,
+    getUser: () => userRef.current,
+  }), [repo]);
+
+  const shoppingActions = useMemo(() => createShoppingActions({
     repo,
     getState: () => dataRef.current,
     getUser: () => userRef.current,
@@ -281,7 +289,7 @@ export const InventoryProvider = ({ children }) => {
   const {
     jobs, jobItems: allJobItems, catalog, consumables, auditLogs,
     stockLevels, stockUnits, movements, stocktakes, stocktakeLines, vehicles, attendance, gameScores, quizScores, flatScores,
-    tasks, users,
+    tasks, users, shopping,
   } = data;
   const team = useMemo(() => {
     const list = teamMembers(users);
@@ -534,6 +542,10 @@ export const InventoryProvider = ({ children }) => {
         reorderTask: taskActions.reorderTask,
         deleteTask: taskActions.deleteTask,
         markAssignedSeen: taskActions.markAssignedSeen,
+        shopping,
+        addShoppingItem: shoppingActions.addItem,
+        toggleShoppingBought: shoppingActions.toggleBought,
+        removeShoppingItem: shoppingActions.removeItem,
         attendance,
         saveAttendance: attendanceActions.saveEntry,
         deleteAttendance: attendanceActions.deleteEntry,

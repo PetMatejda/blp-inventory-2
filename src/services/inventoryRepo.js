@@ -4,6 +4,7 @@
 //   stockLevels/{catalogId}  stockUnits  movements  stocktakes  stocktakeLines
 //   vehicles  attendance (docházka; everyone writes only their own records)
 //   gameScores, quizScores, flatScores (leaderboards of the games; own records only, see src/domain/gameScores.js)
+//   shopping (Nákup list, src/domain/shopping.js)
 //   tasks (Úkoly board, src/domain/tasks.js)  users (profiles: names to assign tasks to; own profile written at sign-in)
 //
 // Writes are not awaited by the UI. With the persistent cache they apply locally
@@ -20,12 +21,13 @@ import {
 } from './firebase.js';
 import { previousWeekId } from '../domain/gameScores.js';
 import { DONE_LOAD_DAYS } from '../domain/tasks.js';
+import { SHOPPING_LOAD_DAYS } from '../domain/shopping.js';
 
 export const COLLECTIONS = [
   'jobs', 'jobItems', 'catalog', 'consumables', 'auditLogs',
   'stockLevels', 'stockUnits', 'movements', 'stocktakes', 'stocktakeLines',
   'vehicles', 'attendance', 'gameScores', 'quizScores', 'flatScores',
-  'tasks', 'users',
+  'tasks', 'users', 'shopping',
 ];
 export const AUDIT_LIMIT = 300;
 export const MOVEMENTS_LIMIT = 500;
@@ -58,6 +60,8 @@ const sourceFor = (col) => {
   if (col.endsWith('Scores')) return query(ref, where('week', '>=', previousWeekId(daysAgoIso(0))));
   // Open tasks (doneAt is '' until a task is finished) and the ones finished in the last month.
   if (col === 'tasks') return query(ref, or(where('doneAt', '==', ''), where('doneAt', '>=', daysAgoIso(DONE_LOAD_DAYS))));
+  // What waits to be bought (boughtAt is '') and what was bought lately (feeds the suggestions).
+  if (col === 'shopping') return query(ref, or(where('boughtAt', '==', ''), where('boughtAt', '>=', daysAgoIso(SHOPPING_LOAD_DAYS))));
   return ref;
 };
 
