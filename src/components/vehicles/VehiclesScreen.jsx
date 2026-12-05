@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Truck, Archive, ArchiveRestore, Trash2, ChevronRight } from 'lucide-react';
+import { Truck, Archive, ArchiveRestore, Trash2, ChevronRight } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { Sheet, useDialogs } from '../common/Dialogs';
+import { AddButton } from '../common/AddButton';
 import { DeadlineBadge, VehicleIcon } from './VehicleBadges';
 import { plural } from '../../domain/labels';
 import { vehicleDeadlines, vehicleAlerts, todayIso, formatDue, parseDueInput, dueDate, vehicleKind, VEHICLE_KINDS } from '../../domain/vehicles';
@@ -172,10 +173,6 @@ export const VehiclesScreen = () => {
             {active.length} v provozu{needAttention ? ` · ${needAttention} ${plural(needAttention, 'potřebuje', 'potřebují', 'potřebuje')} pozornost` : ' · vše v pořádku'}
           </p>
         </div>
-        <button type="button" onClick={() => setEditing('NEW')}
-          className="h-12 px-4 rounded-xl bg-primary text-on-primary font-bold flex items-center gap-2 shrink-0 active:scale-95">
-          <Plus className="w-5 h-5" /> Přidat
-        </button>
       </div>
       <p className="text-xs text-on-surface-variant -mt-2">STK hlídána 60 dní, dálniční známka 30 dní předem.</p>
 
@@ -196,6 +193,8 @@ export const VehiclesScreen = () => {
           </ul>
         </details>
       )}
+
+      <AddButton onClick={() => setEditing('NEW')} aria-label="Přidat vůz" />
 
       {editing && (
         <Sheet title={editingVehicle ? `${editingVehicle.name} ${editingVehicle.plate}` : 'Nový vůz'} subtitle="Auta" onClose={() => setEditing(null)}>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useInventory } from '../../context/InventoryContext';
 import { useDialogs, Sheet, SheetAction } from '../common/Dialogs';
+import { AddButton } from '../common/AddButton';
 import { ItemSwipeCard } from './ItemSwipeCard';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { useHideOnScroll } from '../../hooks/useHideOnScroll';
@@ -259,14 +260,7 @@ export const PackingList = () => {
                 onClick={() => { setFabOpen(false); setIsAdHocModalOpen(true); }} />
             </Sheet>
           )}
-          <button
-            onClick={() => setFabOpen(true)}
-            className="fixed right-4 z-30 w-16 h-16 rounded-2xl flex items-center justify-center shadow-2xl active:scale-90 bg-secondary border-2 border-secondary/60 text-on-secondary"
-            style={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom) + 0.5rem)' }}
-            aria-label="Přidat techniku do zakázky"
-          >
-            <Plus className="w-8 h-8 stroke-[2.5]" />
-          </button>
+          <AddButton onClick={() => setFabOpen(true)} aria-label="Přidat techniku do zakázky" />
         </>
       )}
     </div>

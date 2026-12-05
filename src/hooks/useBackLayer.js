@@ -19,14 +19,44 @@ const flushWaiting = () => {
   fns.forEach((fn) => fn());
 };
 
+// History steps run strictly one after another. `history.back()` is
+// asynchronous and its target is fixed at the moment of the call, so a
+// `pushState` made while a step back is still on its way (one sheet closes,
+// the next opens in the same moment – "Upravit" in a menu, save in a form) was
+// eaten by it: the new layer had no entry of its own and closing it stepped
+// out of the app, to whatever page was open before (the guide, the sign-in).
+const ops = [];
+let stepping = false; // a history.back() is on its way
+let stepTimer = null;
+
+const runOps = () => {
+  while (!stepping && ops.length) ops.shift()();
+};
+
+const stepDone = () => {
+  clearTimeout(stepTimer);
+  stepping = false;
+  ignorePops = Math.max(0, ignorePops - 1);
+  if (ignorePops === 0) flushWaiting();
+  runOps();
+};
+
+const stepBack = () => {
+  stepping = true;
+  // Safety net: if the browser never reports the step, do not block the rest.
+  stepTimer = setTimeout(stepDone, 800);
+  window.history.back();
+};
+
 const onPopState = () => {
-  if (ignorePops > 0) {
-    ignorePops -= 1;
-    if (ignorePops === 0) flushWaiting();
+  if (stepping) { stepDone(); return; }
+  // A real Back press: close the top layer that owns a history entry.
+  for (let i = stack.length - 1; i >= 0; i -= 1) {
+    if (!stack[i].pushed) continue;
+    const [top] = stack.splice(i, 1);
+    top.close();
     return;
   }
-  const top = stack.pop();
-  if (top) top.close();
 };
 
 const pushLayer = (close) => {
@@ -34,15 +64,22 @@ const pushLayer = (close) => {
     window.addEventListener('popstate', onPopState);
     listening = true;
   }
-  const entry = { close };
+  const entry = { close, pushed: false };
   stack.push(entry);
-  window.history.pushState({ blpLayer: stack.length }, '');
+  ops.push(() => {
+    if (!stack.includes(entry)) return; // closed before its turn came
+    window.history.pushState({ blpLayer: stack.length }, '');
+    entry.pushed = true;
+  });
+  runOps();
   return () => {
     const i = stack.indexOf(entry);
     if (i === -1) return; // already closed by Back
     stack.splice(i, 1);
+    if (!entry.pushed) return; // never got an entry, nothing to take back
     ignorePops += 1;
-    window.history.back();
+    ops.push(stepBack);
+    runOps();
   };
 };
 

@@ -8,6 +8,12 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-10',
+    items: [
+      { icon: 'plus', color: '#3b82f6', title: 'Přidat je všude stejně', text: 'Vpravo dole na Přehledu, v Balení, Úkolech, Nákupu i Autech. V Nákupu otevře okno na víc věcí za sebou.' },
+    ],
+  },
+  {
     version: '2026-12-09',
     items: [
       { icon: 'bell', color: '#06b6d4', title: 'Míň upozornění', text: 'STK a známky jsou v Úkolech. Zvonek se ozve až týden před termínem a ztichne, když si to někdo vezme.' },

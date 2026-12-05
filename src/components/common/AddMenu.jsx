@@ -1,8 +1,9 @@
 // "Přidat" bottom right (Přehled and Úkoly): the things people add most, in one
 // place. `jobs={false}` leaves out the job entries (on the task board).
 import React, { useEffect, useState } from 'react';
-import { Plus, X, SquareKanban, ScanLine, FolderPlus, ShoppingCart } from 'lucide-react';
+import { SquareKanban, ScanLine, FolderPlus, ShoppingCart } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
+import { AddButton, ABOVE_BOTTOM_BAR } from './AddButton';
 import { useBackLayer, afterLayerClosed } from '../../hooks/useBackLayer';
 
 export const AddMenu = ({ onNewTask, jobs = true }) => {
@@ -33,7 +34,7 @@ export const AddMenu = ({ onNewTask, jobs = true }) => {
   return (
     <>
       {open && <button type="button" aria-label="Zavřít nabídku" onClick={close} className="fixed inset-0 z-30 bg-black/40 animate-fade-in" />}
-      <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom) + 0.5rem)' }}>
+      <div className="fixed right-4 z-30 flex flex-col items-end gap-2" style={{ bottom: ABOVE_BOTTOM_BAR }}>
         {open && (
           <div role="menu" aria-label="Přidat" className="w-72 max-w-[calc(100vw-2rem)] p-1.5 rounded-2xl bg-surface-container border border-outline-variant shadow-2xl animate-fade-in">
             <Item icon={SquareKanban} label="Nový úkol" hint="Co je potřeba udělat" onClick={go(onNewTask)} />
@@ -42,15 +43,7 @@ export const AddMenu = ({ onNewTask, jobs = true }) => {
             {jobs && canScan && <Item icon={ScanLine} label="Skenovat" hint={currentJob.name} onClick={go(() => setIsScannerModalOpen(true))} />}
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className="h-14 pl-4 pr-5 rounded-2xl bg-primary text-on-primary font-bold text-base flex items-center gap-2 shadow-2xl active:scale-95"
-        >
-          {open ? <X className="w-6 h-6 stroke-[2.5]" /> : <Plus className="w-6 h-6 stroke-[2.5]" />} {open ? 'Zavřít' : 'Přidat'}
-        </button>
+        <AddButton floating={false} open={open} onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} />
       </div>
     </>
   );
