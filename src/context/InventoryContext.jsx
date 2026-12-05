@@ -7,6 +7,7 @@ import { createVehicleActions } from '../services/vehicleActions';
 import { createAttendanceActions } from '../services/attendanceActions';
 import { createTaskActions } from '../services/taskActions';
 import { teamMembers } from '../domain/tasks';
+import { WHATS_NEW } from '../data/whatsNew';
 import { createGameActions } from '../services/gameActions';
 import { availability } from '../domain/stock';
 import { buildAlerts } from '../domain/alerts';
@@ -26,6 +27,7 @@ const EMPTY_DATA = {
 };
 // Single documents in `meta` used by the Osobní screen.
 const PERSONAL_LINKS_DOC = ['meta', 'personalLinks'];
+const NEWS_SEEN_KEY = 'blp_news_seen';
 const PRODUCTION_CALENDAR_DOC = ['meta', 'productionCalendar'];
 
 // Stable, readable order (Firestore returns documents by ID).
@@ -135,6 +137,8 @@ export const InventoryProvider = ({ children }) => {
       else if (isPermissionError(err) && /tasks/.test(what)) showNotice('⚠️ Úkol se nepodařilo uložit – chybí oprávnění.');
       // The games are only for fun: a refused result (rules not published yet) stays silent.
       else if (isPermissionError(err) && /Scores/.test(what)) console.warn('[Context] Game score refused:', err);
+      // Own profile (the "seen the news" mark) is not worth locking the app either.
+      else if (isPermissionError(err) && /users/.test(what)) console.warn('[Context] Profile write refused:', err);
       else if (isPermissionError(err)) denyAccess();
       else showNotice('⚠️ Změnu se nepodařilo uložit do cloudu. Zkuste to prosím znovu.');
     },
@@ -285,6 +289,21 @@ export const InventoryProvider = ({ children }) => {
     if (currentUser?.id && !list.some((m) => m.uid === currentUser.id)) list.push({ uid: currentUser.id, name: currentUser.name || currentUser.email || 'Já' });
     return list.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
   }, [users, currentUser?.id, currentUser?.name, currentUser?.email]);
+  // "Co je nového" (WhatsNew.jsx): once per account – the mark is stored on my
+  // profile (users/{uid}.newsSeen) and in this browser, so it does not come back
+  // on another device or while the profile is still loading.
+  const [newsDismissed, setNewsDismissed] = useState(() => {
+    try { return localStorage.getItem(NEWS_SEEN_KEY) === WHATS_NEW.version; } catch { return false; }
+  });
+  const myProfile = currentUser?.id ? users.find((u) => u.id === currentUser.id) : null;
+  const whatsNewPending = !!myProfile && !newsDismissed && myProfile.newsSeen !== WHATS_NEW.version && !isAuthModalOpen;
+  const dismissWhatsNew = useCallback(() => {
+    setNewsDismissed(true);
+    try { localStorage.setItem(NEWS_SEEN_KEY, WHATS_NEW.version); } catch { /* private mode */ }
+    const uid = userRef.current?.id;
+    if (uid) repo.commit([{ type: 'merge', col: 'users', id: uid, data: { newsSeen: WHATS_NEW.version } }]);
+  }, [repo]);
+
   // The chosen job; an archived one only when it was opened on purpose in this
   // session (from the archive). Otherwise the first active job, or none at all —
   // an old finished job must not look like the current one.
@@ -507,6 +526,8 @@ export const InventoryProvider = ({ children }) => {
         deleteVehicle: vehicleActions.deleteVehicle,
         tasks,
         team,
+        whatsNewPending,
+        dismissWhatsNew,
         createTask: taskActions.createTask,
         updateTask: taskActions.updateTask,
         moveTask: taskActions.moveTask,

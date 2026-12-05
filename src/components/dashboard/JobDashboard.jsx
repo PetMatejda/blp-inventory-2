@@ -166,11 +166,15 @@ export const JobDashboard = () => {
   const list = showArchive ? archived : active;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-4 flex flex-col gap-4 pb-36">
-      {/* Přehled: today first, then what needs attention, then the jobs */}
-      <TodaySummary />
-      <AlertsSummary />
+    // Phone: one column – today, what needs attention, the jobs.
+    // Computer (lg): today and alerts on the left, the jobs on the right.
+    <div className="max-w-4xl lg:max-w-5xl mx-auto px-4 py-4 pb-36 flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
+      <div className="flex flex-col gap-4 min-w-0">
+        <TodaySummary />
+        <AlertsSummary />
+      </div>
 
+      <div className="flex flex-col gap-4 min-w-0">
       <div className="flex items-center justify-between gap-2 -mb-2">
         <h2 className="font-bold text-on-surface">{showArchive ? `Archiv zakázek (${archived.length})` : `Zakázky (${active.length})`}</h2>
         {showArchive && (
@@ -203,6 +207,8 @@ export const JobDashboard = () => {
           <Archive className="w-4 h-4" /> Archiv zakázek ({archived.length})
         </button>
       )}
+
+      </div>
 
       <AddMenu onNewTask={() => setNewTask(true)} />
       {newTask && <Suspense fallback={null}><TaskSheet task={null} onClose={() => setNewTask(false)} /></Suspense>}

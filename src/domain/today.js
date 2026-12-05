@@ -1,6 +1,6 @@
 // Přehled › Dnes: what the home screen shows above the job list.
 // Pure, tested (tests/today.test.js). Nothing here nags: a part with nothing
-// to say is left out, and an empty result hides the whole block.
+// to say is left out; only the week strip is always there.
 import { isWorkday, defaultTimes } from './attendance.js';
 import { buildAgenda } from './productionCalendar.js';
 import { plural } from './labels.js';
@@ -8,27 +8,58 @@ import { plural } from './labels.js';
 /** How many calendar entries a day shows before "a další N". */
 export const AGENDA_LIMIT = 4;
 
+/** Days ahead shown in the week strip (today included). */
+export const WEEK_DAYS = 7;
+/** How many days back a missing attendance record is still mentioned. */
+export const MISSING_DAYS = 7;
+
+const shiftIso = (iso, n) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 /**
  * @returns {{
  *   attendance: null | { date, defaults },   // today is a workday and I have no record yet
+ *   missing: [{ date, defaults }],            // past workdays (last week) without my record
  *   agenda: [{ date, isToday, items, more }],  // today and tomorrow from the calendar + app jobs
- *   isEmpty: boolean,
+ *   week: [{ date, isToday, off, count, colors }], // the next 7 days: how much happens
+ *   isEmpty: boolean,                          // nothing to say besides the week strip
  * }}
  */
 export function buildToday({ today, uid, attendance = [], calendar = null, jobs = [] }) {
   const mine = uid ? attendance.filter((r) => r.uid === uid) : [];
-  const attendanceTile = uid && isWorkday(today) && !mine.some((r) => r.date === today)
-    ? { date: today, defaults: defaultTimes(mine) }
-    : null;
+  const filled = new Set(mine.map((r) => r.date));
+  const defaults = defaultTimes(mine);
+  const attendanceTile = uid && isWorkday(today) && !filled.has(today) ? { date: today, defaults } : null;
 
-  const agenda = buildAgenda({ calendar, jobs, from: today, days: 2 }).map(({ date, items }) => ({
+  // Past days: only for people who already keep attendance here, and never
+  // before their first record – nobody is asked to fill in history.
+  const first = mine.reduce((min, r) => (r.date && r.date < min ? r.date : min), today);
+  const missing = [];
+  for (let i = MISSING_DAYS; i >= 1; i -= 1) {
+    const date = shiftIso(today, -i);
+    if (date > first && isWorkday(date) && !filled.has(date)) missing.push({ date, defaults });
+  }
+
+  const all = buildAgenda({ calendar, jobs, from: today, days: WEEK_DAYS });
+  const byDate = new Map(all.map((d) => [d.date, d.items]));
+  const week = Array.from({ length: WEEK_DAYS }, (_, i) => {
+    const date = shiftIso(today, i);
+    const items = byDate.get(date) || [];
+    return { date, isToday: i === 0, off: !isWorkday(date), count: items.length, colors: [...new Set(items.map((it) => it.color))].slice(0, 3) };
+  });
+
+  const tomorrow = shiftIso(today, 1);
+  const agenda = all.filter((d) => d.date === today || d.date === tomorrow).map(({ date, items }) => ({
     date,
     isToday: date === today,
     items: items.slice(0, AGENDA_LIMIT),
     more: Math.max(0, items.length - AGENDA_LIMIT),
   }));
 
-  return { attendance: attendanceTile, agenda, isEmpty: !attendanceTile && agenda.length === 0 };
+  return { attendance: attendanceTile, missing, agenda, week, isEmpty: !attendanceTile && !missing.length && agenda.length === 0 };
 }
 
 const day = (iso) => String(iso || '').slice(0, 10);

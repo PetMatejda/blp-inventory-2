@@ -1,39 +1,71 @@
-// Přehled › Dnes: a nudge to fill in attendance, my tasks (MyTasks.jsx) and
-// today's and tomorrow's calendar, above the job list. Rules: src/domain/today.js.
+// Přehled › Dnes: the date with the week ahead, nudges to fill in attendance
+// (today and missed days), my tasks (MyTasks.jsx) and today's and tomorrow's
+// calendar, above the job list. Rules: src/domain/today.js.
 import React, { useMemo, useState } from 'react';
-import { Clock, ChevronRight, CalendarDays } from 'lucide-react';
-import { myOpenCount } from '../../domain/tasks';
+import { Clock, ChevronRight, CalendarDays, History } from 'lucide-react';
 import { MyTasks } from './MyTasks';
 import { useInventory } from '../../context/InventoryContext';
 import { buildToday } from '../../domain/today';
 import { isoDate } from '../../domain/attendance';
-import { fmtDayLong } from '../personal/dates';
+import { plural } from '../../domain/labels';
+import { fmtDay, fmtDayLong } from '../personal/dates';
 import { EntrySheet } from '../personal/EntrySheet';
 
-const dayTitle = (date, isToday) => `${isToday ? 'Dnes' : 'Zítra'} · ${fmtDayLong(date).replace(/ \d{4}$/, '')}`;
+const noYear = (text) => text.replace(/ \d{4}$/, '');
+const dayTitle = (date, isToday) => `${isToday ? 'Dnes' : 'Zítra'} · ${noYear(fmtDayLong(date))}`;
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const TodaySummary = () => {
-  const { attendance, currentUser, productionCalendar, jobs, tasks, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
+  const { attendance, currentUser, productionCalendar, jobs, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
   const [entry, setEntry] = useState(null);
   const today = isoDate(new Date());
   const data = useMemo(
     () => buildToday({ today, uid: currentUser?.id, attendance, calendar: productionCalendar, jobs }),
     [today, currentUser?.id, attendance, productionCalendar, jobs],
   );
-  const myTasks = myOpenCount(tasks, currentUser?.id);
-  if (data.isEmpty && !myTasks && !entry) return null;
 
+  const openCalendar = () => { setNavFocus({ type: 'calendar' }); setActiveTab('personal'); };
   const openItem = (it) => {
     if (it.jobId) { setCurrentJobId(it.jobId); setActiveTab('packing'); return; }
-    setNavFocus({ type: 'calendar' });
-    setActiveTab('personal');
+    openCalendar();
   };
+  const fill = ({ date, defaults }) => setEntry({ date, ...defaults, note: '' });
 
   return (
     <section aria-label="Dnes" className="flex flex-col gap-3">
+      {/* The date and the week ahead: a dot for every thing that happens that day. */}
+      <div className="flex flex-col gap-2">
+        <h1 className="text-xl font-bold text-on-surface">{capital(noYear(fmtDayLong(today)))}</h1>
+        <div className="grid grid-cols-7 gap-1.5">
+          {data.week.map((d) => {
+            const [dow, dayNo] = fmtDay(d.date).split(' ');
+            return (
+              <button
+                key={d.date}
+                type="button"
+                onClick={openCalendar}
+                aria-label={`${noYear(fmtDayLong(d.date))}: ${d.count ? `${d.count} ${plural(d.count, 'akce', 'akce', 'akcí')}` : 'nic v kalendáři'}. Otevřít kalendář.`}
+                className={`min-h-[60px] rounded-xl border flex flex-col items-center justify-center gap-0.5 active:scale-95 ${
+                  d.isToday ? 'bg-primary-container text-on-primary-container border-primary/40'
+                    : d.count ? 'bg-card-bg text-on-surface border-outline-variant'
+                      : 'bg-transparent text-on-surface-variant border-outline-variant/50'
+                }`}
+              >
+                <span className={`text-xs font-semibold ${d.off && !d.isToday ? 'text-error/80' : ''}`}>{dow}</span>
+                <span className="text-base font-bold leading-none">{dayNo}</span>
+                <span className="h-2 flex items-center gap-0.5" aria-hidden="true">
+                  {d.colors.map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: c }} />)}
+                  {d.count > d.colors.length && <span className="text-[10px] font-bold leading-none">+</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {data.attendance && (
         <button
-          onClick={() => setEntry({ date: data.attendance.date, ...data.attendance.defaults, note: '' })}
+          onClick={() => fill(data.attendance)}
           className="min-h-[56px] px-4 py-2 rounded-2xl bg-primary-container text-on-primary-container border border-primary/30 flex items-center gap-3 text-left active:scale-[0.98]"
         >
           <Clock className="w-6 h-6 shrink-0" />
@@ -43,6 +75,23 @@ export const TodaySummary = () => {
           </span>
           <ChevronRight className="w-5 h-5 shrink-0" />
         </button>
+      )}
+
+      {data.missing.length > 0 && (
+        <div className="px-3 py-2.5 rounded-2xl bg-card-bg border border-outline-variant flex flex-col gap-2">
+          <p className="text-sm font-semibold text-on-surface flex items-center gap-2">
+            <History className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            Chybí docházka za {data.missing.length} {plural(data.missing.length, 'den', 'dny', 'dní')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {data.missing.map((m) => (
+              <button key={m.date} type="button" onClick={() => fill(m)}
+                className="min-h-[44px] px-3 rounded-xl border border-amber-500/50 bg-amber-500/15 text-amber-900 dark:text-amber-100 text-sm font-bold active:scale-95">
+                {fmtDay(m.date)}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       <MyTasks today={today} />
@@ -68,7 +117,7 @@ export const TodaySummary = () => {
             </button>
           ))}
           {more > 0 && (
-            <button onClick={() => { setNavFocus({ type: 'calendar' }); setActiveTab('personal'); }}
+            <button onClick={openCalendar}
               className="h-10 text-sm font-semibold text-primary flex items-center justify-center gap-1">
               <CalendarDays className="w-4 h-4" /> a další {more} v kalendáři
             </button>

@@ -27,6 +27,7 @@ import { EditJobModal } from './components/modals/EditJobModal';
 import { DuplicateJobModal } from './components/modals/DuplicateJobModal';
 import { ContextMenuModal } from './components/modals/ContextMenuModal';
 import { AuthModal } from './components/auth/AuthModal';
+import { WhatsNew } from './components/common/WhatsNew';
 
 const ModalLayer = () => {
   const { isAuthModalOpen, setIsAuthModalOpen, currentUser } = useInventory();
@@ -45,6 +46,7 @@ const ModalLayer = () => {
       <ContextMenuModal />
       <PhotoViewer />
       <FinishJobSheet />
+      <WhatsNew />
 
       <AuthModal
         isOpen={showAuthModal}

@@ -81,3 +81,31 @@ describe('Přehled › zakázky a moje úkoly', () => {
     expect(myTopTasks(tasks, '')).toEqual({ items: [], more: 0 });
   });
 });
+
+describe('Přehled › týden a chybějící docházka', () => {
+  it('shows the next seven days with how much happens', () => {
+    const jobs = [
+      { id: 'j1', name: 'A', status: 'ACTIVE', riggingDate: '2026-12-07' },
+      { id: 'j2', name: 'B', status: 'ACTIVE', riggingDate: '2026-12-07' },
+    ];
+    const { week } = buildToday({ today: SATURDAY, uid: 'me', jobs });
+    expect(week.map((d) => d.date)).toEqual(['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+    expect(week[0]).toMatchObject({ isToday: true, off: true, count: 0 });
+    expect(week[2]).toMatchObject({ isToday: false, off: false, count: 2 });
+    expect(week[2].colors.length).toBeGreaterThan(0);
+  });
+
+  it('mentions workdays of the last week without my record, never before my first one', () => {
+    const attendance = [
+      { uid: 'me', date: '2026-12-01', type: 'SKLAD', from: '08:00', to: '16:00' },
+      { uid: 'me', date: '2026-12-03', type: 'SKLAD', from: '08:00', to: '16:00' },
+      { uid: 'other', date: '2026-12-02', type: 'SKLAD', from: '08:00', to: '16:00' },
+    ];
+    const r = buildToday({ today: SATURDAY, uid: 'me', attendance });
+    expect(r.missing.map((m) => m.date)).toEqual(['2026-12-02', '2026-12-04']);
+    expect(r.missing[0].defaults).toMatchObject({ from: '08:00', to: '16:00' });
+    expect(r.isEmpty).toBe(false);
+    // Someone who has never written attendance here is not asked about the past.
+    expect(buildToday({ today: SATURDAY, uid: 'new', attendance }).missing).toEqual([]);
+  });
+});

@@ -448,6 +448,30 @@
       .tab, .cta-btn, .copy-btn, .step-link { transition: none; }
     }
 
+
+    /* Chapters (top switch) and short visual rows instead of long text */
+    .tabs.seg { grid-template-columns: repeat(4, 1fr); margin: 0 0 20px; position: sticky; top: 8px; z-index: 5; background: var(--bg); padding: 6px 0; }
+    .tabs.seg .tab { min-height: 58px; font-size: 12px; }
+    .tabs.seg .tab span { font-size: 20px; }
+    .panel-title small { display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .feats { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .feat { display: flex; align-items: flex-start; gap: 12px; }
+    .feat-ico { width: 40px; height: 40px; flex: none; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; font-size: 19px; }
+    .feat strong { display: block; color: #FFF; font-size: 15px; line-height: 1.3; }
+    .feat p { color: var(--text-muted); font-size: 14px; line-height: 1.4; }
+    .feat p b { color: #FFF; }
+    .steps { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+    .steps span { flex: 1; text-align: center; padding: 8px 4px; border-radius: 12px; background: var(--primary-glow); border: 1px solid rgba(245,158,11,0.35); color: #FFF; font-size: 13px; font-weight: 700; line-height: 1.3; }
+    .steps span b { color: var(--primary); }
+    .steps span small { color: var(--text-muted); font-weight: 600; font-size: 11.5px; }
+    .steps i { color: var(--text-muted); font-style: normal; }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile { background: rgba(255,255,255,0.04); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px; }
+    .tile span { font-size: 22px; display: block; }
+    .tile strong { display: block; color: #FFF; font-size: 14.5px; margin-top: 2px; }
+    .tile p { color: var(--text-muted); font-size: 13px; line-height: 1.4; }
+    .note { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(59,130,246,0.12); border: 1px solid rgba(59,130,246,0.35); color: var(--text); font-size: 13.5px; }
+
     /* Footer */
     .footer {
       text-align: center;
@@ -467,10 +491,144 @@
         BLP INVENTORY 2.0
       </div>
       <h1>Návod pro tým</h1>
-      <p class="lead">Jedna aplikace na zakázky, balení techniky, sklad, auta a docházku. Tady je krátce, co v ní najdeš a jak se ovládá.</p>
+      <p class="lead">Zakázky, balení techniky, sklad, úkoly a docházka v jedné aplikaci. Vyber si kapitolu, každá je na jednu obrazovku.</p>
     </header>
 
-    <!-- App URL Box -->
+    <!-- Main CTA -->
+    <a id="mainCta" href="/" class="cta-btn">
+      🚀 Otevřít aplikaci BLP Inventory
+    </a>
+
+    <!-- Chapters: one short page at a time instead of a long scroll -->
+    <div class="tabs seg" role="tablist" aria-label="Kapitoly návodu">
+      <button class="tab" role="tab" id="ch-app" aria-controls="page-app" aria-selected="true"><span aria-hidden="true">🧭</span>Co kde je</button>
+      <button class="tab" role="tab" id="ch-news" aria-controls="page-news" aria-selected="false" tabindex="-1"><span aria-hidden="true">✨</span>Novinky</button>
+      <button class="tab" role="tab" id="ch-install" aria-controls="page-install" aria-selected="false" tabindex="-1"><span aria-hidden="true">📲</span>Instalace</button>
+      <button class="tab" role="tab" id="ch-help" aria-controls="page-help" aria-selected="false" tabindex="-1"><span aria-hidden="true">🛟</span>Pomoc</button>
+    </div>
+
+    <!-- ═══ 1. Co kde je ═══ -->
+    <div class="panel" role="tabpanel" id="page-app" aria-labelledby="ch-app">
+    <div class="card">
+      <div class="card-title">
+        <span class="badge-icon">👇</span> Spodní lišta
+      </div>
+      <p class="card-text">Stejných pět ikon jako v aplikaci. Klepni na ikonu.</p>
+
+      <div class="tabs" role="tablist" aria-label="Části aplikace">
+        <button class="tab" role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true"><span aria-hidden="true">🏠</span>Přehled</button>
+        <button class="tab" role="tab" id="tab-packing" aria-controls="panel-packing" aria-selected="false" tabindex="-1"><span aria-hidden="true">📦</span>Balení</button>
+        <button class="tab" role="tab" id="tab-stock" aria-controls="panel-stock" aria-selected="false" tabindex="-1"><span aria-hidden="true">🏬</span>Sklad</button>
+        <button class="tab" role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1"><span aria-hidden="true">✅</span>Úkoly</button>
+        <button class="tab" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="false" tabindex="-1"><span aria-hidden="true">👤</span>Osobní</button>
+      </div>
+
+      <!-- Přehled -->
+      <section class="panel" role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="0">
+        <h2 class="panel-title">Přehled <small>úvodní obrazovka</small></h2>
+        <div class="feats">
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📅</span><div><strong>Dnes a týden</strong><p>Sedm dní dopředu, tečka = něco se děje. Pod tím dnešek a zítřek.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">✅</span><div><strong>Moje úkoly</strong><p>Tři nejdůležitější. <b>Hotovo</b> úkol rovnou odškrtne.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🔔</span><div><strong>Upozornění</strong><p>Co hoří: STK, chybějící technika, úkoly po termínu.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📁</span><div><strong>Zakázky</strong><p>Od nejbližší, se štítkem „dnes“ nebo „za 5 dní“. Archiv je pod seznamem.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">➕</span><div><strong>Přidat</strong><p>Nový úkol, nová zakázka nebo skener.</p></div></div>
+        </div>
+      </section>
+
+      <!-- Balení -->
+      <section class="panel" role="tabpanel" id="panel-packing" aria-labelledby="tab-packing" tabindex="0" hidden>
+        <h2 class="panel-title">Balení <small>technika vybrané zakázky</small></h2>
+        <div class="steps" aria-label="Fáze zakázky">
+          <span><b>1</b> Rigging<br><small>nakládka</small></span>
+          <i aria-hidden="true">→</i>
+          <span><b>2</b> Derigging<br><small>balení na place</small></span>
+          <i aria-hidden="true">→</i>
+          <span><b>3</b> Naskladnění<br><small>zpět do skladu</small></span>
+        </div>
+        <div class="feats">
+          <div class="feat"><span class="feat-ico" aria-hidden="true">👉</span><div><strong>Přejetí prstem</strong><p>Doprava = hotovo, doleva = vrátit. Omyl opraví tlačítko Vrátit.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🔢</span><div><strong>Počty kusů</strong><p>Tlačítka − a +, nebo klepni na číslo.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">⚠️</span><div><strong>Závada</strong><p>Tři tečky nebo dlouhé podržení: popis a fotka.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📷</span><div><strong>Skener</strong><p>Namiř na štítek nebo čárový kód. Ve tmě zapni svítilnu.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📝</span><div><strong>Předávací protokol</strong><p>Podpis prstem a PDF ke stažení.</p></div></div>
+        </div>
+      </section>
+
+      <!-- Sklad -->
+      <section class="panel" role="tabpanel" id="panel-stock" aria-labelledby="tab-stock" tabindex="0" hidden>
+        <h2 class="panel-title">Sklad <small>co firma má a kde to je</small></h2>
+        <div class="feats">
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📊</span><div><strong>Stav</strong><p>Kolik je ve skladu, na zakázkách, v servisu a co chybí.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🧮</span><div><strong>Inventura</strong><p>Počítání skladu. Kusy se štítkem stačí naskenovat.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🔁</span><div><strong>Pohyby</strong><p>Co kdy odešlo a co se vrátilo.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📚</span><div><strong>Katalog</strong><p>Veškerá technika. Plusem ji přidáš do zakázky.</p></div></div>
+        </div>
+      </section>
+
+      <!-- Úkoly -->
+      <section class="panel" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks" tabindex="0" hidden>
+        <h2 class="panel-title">Úkoly <small>nástěnka pro celý tým</small></h2>
+        <div class="steps" aria-label="Sloupce nástěnky">
+          <span>K udělání</span>
+          <i aria-hidden="true">→</i>
+          <span>Dělá se</span>
+          <i aria-hidden="true">→</i>
+          <span>Hotovo</span>
+        </div>
+        <div class="feats">
+          <div class="feat"><span class="feat-ico" aria-hidden="true">➕</span><div><strong>Nový úkol</strong><p>Co, kdo (nebo „Kdokoli“), případně termín a zakázka.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">👉</span><div><strong>Posun</strong><p>Swipe doprava = o krok dál, doleva = zpět. Na počítači přetáhni myší.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🙋</span><div><strong>Vezmu si to</strong><p>Úkol bez jména si vezmeš jedním klepnutím.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">⏰</span><div><strong>Termín</strong><p>Po termínu svítí červeně a ozve se zvonek.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🆕</span><div><strong>Nové od kolegy</strong><p>Zadaný úkol se ti ohlásí na Přehledu a číslo na ikoně zčervená.</p></div></div>
+        </div>
+      </section>
+
+      <!-- Osobní -->
+      <section class="panel" role="tabpanel" id="panel-me" aria-labelledby="tab-me" tabindex="0" hidden>
+        <h2 class="panel-title">Osobní <small>docházka a kalendář</small></h2>
+        <div class="feats">
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🕒</span><div><strong>Zapsat den</strong><p>Vyber, co jsi dělal, zkontroluj čas a ulož. Do poznámky zakázku nebo místo.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">🌴</span><div><strong>Volno, dovolená, nemoc</strong><p>Platí na celý den, bez času.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">✏️</span><div><strong>Oprava</strong><p>Klepni na den v měsíci. Záznam jde změnit i smazat.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">👥</span><div><strong>Tým</strong><p>Hodiny všech za měsíc. Upravit jde jen vlastní.</p></div></div>
+          <div class="feat"><span class="feat-ico" aria-hidden="true">📆</span><div><strong>Kalendář jobů</strong><p>Co se bude dělat v příštích 14 nebo 30 dnech.</p></div></div>
+        </div>
+        <p class="note">Do konce roku 2026 je zápis dobrovolný, od 1. 1. 2027 se docházka bere jen odtud.</p>
+      </section>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="badge-icon">☝️</span> Horní lišta
+      </div>
+      <div class="tiles">
+        <div class="tile"><span aria-hidden="true">👤</span><strong>Tvoje fotka</strong><p>Menu: Auta, Kalendář, Hry, Historie, Nastavení, Návod.</p></div>
+        <div class="tile"><span aria-hidden="true">📁</span><strong>Výběr zakázky</strong><p>Se kterou zakázkou právě pracuješ.</p></div>
+        <div class="tile"><span aria-hidden="true">🔔</span><strong>Zvonek</strong><p>Všechno, co potřebuje pozornost.</p></div>
+        <div class="tile"><span aria-hidden="true">☁️</span><strong>Stav ukládání</strong><p>Funguje i bez signálu, změny se odešlou samy.</p></div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ═══ 2. Novinky ═══ -->
+    <div class="panel" role="tabpanel" id="page-news" aria-labelledby="ch-news" hidden>
+    <div class="card">
+      <div class="card-title">
+        <span class="badge-icon">✨</span> Novinky · prosinec 2026
+      </div>
+      <div class="feats">
+        <div class="feat"><span class="feat-ico" aria-hidden="true">🏠</span><div><strong>Přehled místo Zakázek</strong><p>Dnešek, týden dopředu, tvoje úkoly a zakázky od té nejbližší.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">✅</span><div><strong>Úkoly</strong><p>Nástěnka K udělání → Dělá se → Hotovo, s termíny a upozorněním.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">➕</span><div><strong>Tlačítko Přidat</strong><p>Nový úkol, zakázka nebo skener na jedno klepnutí.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">👤</span><div><strong>Menu pod tvou fotkou</strong><p>Sem se přestěhovala Auta, Historie změn a Nastavení.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">🕒</span><div><strong>Docházka se připomene</strong><p>Přehled nabídne dnešek i dny, které ti chybí.</p></div></div>
+      </div>
+    </div>
+    </div>
+
+    <!-- ═══ 3. Instalace ═══ -->
+    <div class="panel" role="tabpanel" id="page-install" aria-labelledby="ch-install" hidden>
     <div class="url-card">
       <div class="url-label">🔗 Odkaz na aplikaci pro otevření v mobilu:</div>
       <div class="url-row">
@@ -479,186 +637,54 @@
       </div>
     </div>
 
-    <!-- Main CTA -->
-    <a id="mainCta" href="/" class="cta-btn">
-      🚀 Otevřít aplikaci BLP Inventory
-    </a>
-
-    <!-- 1. Sections of the app -->
-    <div class="card">
-      <div class="card-title">
-        <span class="badge-icon">🧭</span> Co v aplikaci najdeš
-      </div>
-      <p class="card-text">Stejných pět ikon je ve spodní liště aplikace. Klepni na ikonu a přečti si, k čemu slouží.</p>
-
-      <div class="tabs" role="tablist" aria-label="Části aplikace">
-        <button class="tab" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="true"><span aria-hidden="true">🏠</span>Přehled</button>
-        <button class="tab" role="tab" id="tab-packing" aria-controls="panel-packing" aria-selected="false" tabindex="-1"><span aria-hidden="true">📦</span>Balení</button>
-        <button class="tab" role="tab" id="tab-stock" aria-controls="panel-stock" aria-selected="false" tabindex="-1"><span aria-hidden="true">🏬</span>Sklad</button>
-        <button class="tab" role="tab" id="tab-cars" aria-controls="panel-cars" aria-selected="false" tabindex="-1"><span aria-hidden="true">✅</span>Úkoly</button>
-        <button class="tab" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="false" tabindex="-1"><span aria-hidden="true">👤</span>Osobní</button>
-      </div>
-
-      <!-- Zakázky -->
-      <section class="panel" role="tabpanel" id="panel-jobs" aria-labelledby="tab-jobs" tabindex="0">
-        <h2 class="panel-title">Přehled</h2>
-        <p class="card-text">Úvodní obrazovka. Nahoře je <strong>dnešek a zítřek</strong> z kalendáře jobů (klepnutím otevřeš zakázku nebo kalendář), ve všední den bez zápisu tlačítko <strong>Zapsat dnešní docházku</strong> <strong>Moje úkoly</strong> (tři nejdůležitější, tlačítkem <strong>Hotovo</strong> úkol rovnou odškrtneš) a pod tím, co hoří. Níž jsou aktivní zakázky od té nejbližší, se štítkem „dnes“, „zítra“ nebo „za 5 dní“. Klepnutím zakázku otevřeš. Tlačítkem <strong>Přidat</strong> vpravo dole založíš nový úkol nebo zakázku (název, klient, termíny, auta), případně spustíš skener. Hotové zakázky jsou pod odkazem <strong>Archiv zakázek</strong> na konci seznamu a dají se použít jako vzor.</p>
-        <div class="flow-grid">
-          <div class="flow-item">
-            <div class="flow-num">1</div>
-            <div class="flow-content">
-              <strong>Rigging – nakládka ze skladu do aut</strong>
-              <p>Označuje se, co je naložené.</p>
-            </div>
-          </div>
-          <div class="flow-item">
-            <div class="flow-num">2</div>
-            <div class="flow-content">
-              <strong>Derigging – balení na place a odvoz</strong>
-              <p>Naložené kusy se odepíšou ze skladu, označuje se, co je sbalené.</p>
-            </div>
-          </div>
-          <div class="flow-item">
-            <div class="flow-num">3</div>
-            <div class="flow-content">
-              <strong>Naskladnění – vrácení do skladu</strong>
-              <p>Opravíš jen rozdíly proti sbalenému a zakázka se uloží do archivu.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Balení -->
-      <section class="panel" role="tabpanel" id="panel-packing" aria-labelledby="tab-packing" tabindex="0" hidden>
-        <h2 class="panel-title">Balení</h2>
-        <p class="card-text">Seznam techniky vybrané zakázky. Tady se odškrtává, co je naložené, sbalené nebo vrácené.</p>
-        <ul class="plain-list">
-          <li><strong>Přejetí prstem</strong> – doprava = hotovo, doleva = vrátit. Dole se objeví tlačítko Vrátit, kdyby to byl omyl.</li>
-          <li><strong>Počty kusů</strong> – tlačítka − a +, nebo klepni na číslo a zadej počet.</li>
-          <li><strong>Tři tečky</strong> (nebo dlouhé podržení) – nabídka položky, hlavně <strong>nahlášení závady</strong> s popisem a fotkou.</li>
-          <li><strong>Zelené plus</strong> – přidání techniky z katalogu, nebo vlastní položky jen pro tuto zakázku.</li>
-          <li><strong>Skener</strong> (ikona QR) – namiř na štítek nebo čárový kód. Ve tmě zapni svítilnu.</li>
-          <li><strong>Předávací protokol</strong> (ikona dokumentu) – podpis prstem a PDF ke stažení.</li>
-        </ul>
-      </section>
-
-      <!-- Sklad -->
-      <section class="panel" role="tabpanel" id="panel-stock" aria-labelledby="tab-stock" tabindex="0" hidden>
-        <h2 class="panel-title">Sklad</h2>
-        <p class="card-text">Přehled, co firma má a kde to právě je. Nahoře se přepíná mezi čtyřmi částmi.</p>
-        <ul class="plain-list">
-          <li><strong>Stav</strong> – kolik čeho je ve skladu, na zakázkách, v servisu a co chybí. Ikonou QR načteš štítek a otevře se detail položky.</li>
-          <li><strong>Inventura</strong> – počítání skladu; kusy se štítkem stačí naskenovat.</li>
-          <li><strong>Pohyby</strong> – co kdy odešlo a vrátilo se.</li>
-          <li><strong>Katalog</strong> – veškerá technika. Plusem ji přidáš do vybrané zakázky.</li>
-        </ul>
-      </section>
-
-      <!-- Auta -->
-      <section class="panel" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars" tabindex="0" hidden>
-        <h2 class="panel-title">Úkoly</h2>
-        <p class="card-text">Co je potřeba udělat, ve třech sloupcích: <strong>K udělání → Dělá se → Hotovo</strong>. Číslo na ikoně jsou tvoje rozdělané úkoly.</p>
-        <ul class="plain-list">
-          <li><strong>Nový úkol</strong> – napiš, co je potřeba, a vyber, kdo to udělá. „Kdokoli“ znamená, že si ho vezme ten, kdo má čas. Jde připojit i zakázku.</li>
-          <li><strong>Vezmu si to</strong> – na úkolu bez jména. Úkol dostane tvoje jméno a přejde do „Dělá se“.</li>
-          <li><strong>Swipe doprava</strong> = o krok dál (Dělá se, pak Hotovo). <strong>Swipe doleva</strong> = o krok zpět. Omyl vrátíš tlačítkem „Vrátit“ dole.</li>
-          <li><strong>Klepnutí na úkol</strong> – úprava textu, změna člověka, stavu a termínu, smazání (smazat může jen ten, kdo úkol zadal).</li>
-          <li><strong>Termín</strong> – nepovinný. Úkol po termínu svítí červeně a objeví se v Upozornění (zvonek) tomu, kdo ho má, a tomu, kdo ho zadal.</li>
-          <li><strong>Nové úkoly</strong> – když ti někdo zadá úkol, Přehled napíše „nový úkol od …“ a číslo na ikoně Úkoly zčervená, dokud si Úkoly neotevřeš.</li>
-          <li><strong>Hotovo</strong> – ukazuje posledních 14 dní, starší po klepnutí na „Zobrazit starší“. Hotové starší než měsíc už se nezobrazují.</li>
-          <li><strong>Jen moje</strong> – ukáže jen úkoly s tvým jménem. Na počítači se úkoly přetahují myší mezi sloupci.</li>
-        </ul>
-        <p class="card-text"><strong>Auta</strong> (STK, dálniční známky) jsou v menu pod kolečkem s profilem vlevo nahoře.</p>
-      </section>
-
-      <!-- Osobní -->
-      <section class="panel" role="tabpanel" id="panel-me" aria-labelledby="tab-me" tabindex="0" hidden>
-        <h2 class="panel-title">Osobní</h2>
-        <p class="card-text">Tvoje docházka, přehled týmu a kalendář jobů. Do konce roku 2026 je zápis dobrovolný, od 1. 1. 2027 se docházka bere jen odtud.</p>
-        <ul class="plain-list">
-          <li><strong>Zapsat dnešek</strong> – vyber, co jsi dělal (Točba, Rigging, Travel, Sklad), zkontroluj čas od–do a ulož. Do poznámky napiš zakázku nebo místo.</li>
-          <li><strong>Nepřítomnost</strong> – Volno M, Dovolená a Nemoc platí na celý den, bez času.</li>
-          <li><strong>Oprava</strong> – klepni na den v kalendáři měsíce. Záznam jde změnit i smazat; půl dne sklad a půl dne točba jsou dva záznamy.</li>
-          <li><strong>Tým</strong> – hodiny a dny všech za měsíc. Vidí je všichni, upravit jde jen vlastní.</li>
-          <li><strong>Kalendář</strong> – co se bude dělat v příštích 14 nebo 30 dnech.</li>
-        </ul>
-      </section>
-    </div>
-
-    <!-- 2. Top bar -->
-    <div class="card">
-      <div class="card-title">
-        <span class="badge-icon">☝️</span> Co je vždy nahoře
-      </div>
-      <ul class="plain-list">
-        <li><strong>Kolečko s profilem</strong> – menu: Auta, Kalendář jobů, Hry, Historie změn, Nastavení (vzhled, instalace na telefon, odhlášení) a tento návod.</li>
-        <li><strong>Výběr zakázky</strong> – se kterou zakázkou právě pracuješ.</li>
-        <li><strong>Zvonek</strong> – upozornění, co potřebuje pozornost: propadlá STK, chybějící technika, závady.</li>
-        <li><strong>Stav ukládání</strong> – Uloženo / Ukládám / Offline. Aplikace funguje i bez signálu, změny se odešlou samy.</li>
-      </ul>
-    </div>
-
-    <!-- 3. Install -->
     <div class="card">
       <div class="card-title">
         <span class="badge-icon">📲</span> Instalace na mobil (10 vteřin)
       </div>
 
-      <!-- iPhone -->
       <div class="platform-card apple">
         <div class="platform-header">
           🍏 iPhone / iPad
         </div>
         <ol class="step-list">
-          <li>
-            Otevři v prohlížeči <strong>Safari</strong> adresu aplikace:
-            <div>
-              <a href="/" class="step-link inline-app-url">https://... (Klepni pro otevření) ➔</a>
-            </div>
-          </li>
-          <li>Dole klepni na tlačítko <strong>Sdílet</strong> (čtvereček se šipkou nahoru).</li>
+          <li>Otevři odkaz výše v prohlížeči <strong>Safari</strong>.</li>
+          <li>Dole klepni na <strong>Sdílet</strong> (čtvereček se šipkou nahoru).</li>
           <li>Zvol <strong>„Přidat na plochu“</strong>.</li>
-          <li>Hotovo. Aplikace se spouští na celou obrazovku s ikonou BLP.</li>
         </ol>
       </div>
 
-      <!-- Android -->
       <div class="platform-card android">
         <div class="platform-header">
-          🤖 Android (Samsung, Xiaomi, Pixel…)
+          🤖 Android
         </div>
         <ol class="step-list">
-          <li>
-            Otevři v prohlížeči <strong>Chrome</strong> adresu aplikace:
-            <div>
-              <a href="/" class="step-link inline-app-url">https://... (Klepni pro otevření) ➔</a>
-            </div>
-          </li>
-          <li>Klepni na nabídku <em>„Instalovat aplikaci“</em>, nebo vpravo nahoře na tři tečky ➔ <strong>Přidat na plochu</strong>.</li>
-          <li>Jde to i z aplikace: profil vlevo nahoře ➔ Nastavení ➔ <strong>Nainstalovat na telefon</strong>.</li>
+          <li>Otevři odkaz výše v prohlížeči <strong>Chrome</strong>.</li>
+          <li>Klepni na <strong>„Instalovat aplikaci“</strong>, nebo tři tečky ➔ <strong>Přidat na plochu</strong>.</li>
+          <li>Jde to i z aplikace: tvoje fotka ➔ Nastavení ➔ <strong>Nainstalovat na telefon</strong>.</li>
         </ol>
       </div>
 
-      <!-- Login Info -->
       <div class="login-box">
-        <div><strong>🔑 Přihlášení do aplikace:</strong></div>
-        <div>1. Nejjednodušeji jedním klepnutím přes svůj <strong>Google účet</strong></div>
-        <div>2. Nebo e-mailem a heslem: zaregistruj se a klepni na ověřovací odkaz, který ti přijde do e-mailu</div>
-        <div>⚠️ Přístup mají jen e-maily schválené správcem. Pokud aplikace hlásí „nemá přístup“, napiš Petrovi, jaký e-mail používáš.</div>
+        <div><strong>🔑 Přihlášení</strong></div>
+        <div>Jedním klepnutím přes <strong>Google účet</strong>, nebo e-mailem a heslem (přijde ověřovací odkaz).</div>
+        <div>⚠️ Přístup mají jen e-maily schválené správcem. Když aplikace hlásí „nemá přístup“, napiš Petrovi, jaký e-mail používáš.</div>
       </div>
     </div>
+    </div>
 
-    <!-- 4. Troubleshooting -->
+    <!-- ═══ 4. Pomoc ═══ -->
+    <div class="panel" role="tabpanel" id="page-help" aria-labelledby="ch-help" hidden>
     <div class="card">
       <div class="card-title">
         <span class="badge-icon">🛟</span> Když něco nefunguje
       </div>
-      <ul class="plain-list">
-        <li><strong>Aplikace vypadá jinak než v návodu</strong> – zavři ji a znovu otevři, stáhne si aktuální verzi.</li>
-        <li><strong>Vpravo nahoře svítí Offline</strong> – pracuj dál, změny se odešlou, až bude signál.</li>
-        <li><strong>Aplikace zamrzá</strong> – profil vlevo nahoře ➔ Nastavení ➔ Stav dat ➔ Vymazat offline data v tomto zařízení. V cloudu zůstane všechno.</li>
-        <li><strong>Cokoli dalšího</strong> nebo nápad na zlepšení napiš Petrovi.</li>
-      </ul>
+      <div class="feats">
+        <div class="feat"><span class="feat-ico" aria-hidden="true">🔄</span><div><strong>Vypadá jinak než v návodu</strong><p>Zavři aplikaci a znovu ji otevři, stáhne si aktuální verzi.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">📶</span><div><strong>Svítí Offline</strong><p>Pracuj dál. Změny se odešlou, až bude signál.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">🧊</span><div><strong>Zamrzá</strong><p>Tvoje fotka ➔ Nastavení ➔ Stav dat ➔ Vymazat offline data. V cloudu zůstane všechno.</p></div></div>
+        <div class="feat"><span class="feat-ico" aria-hidden="true">💬</span><div><strong>Cokoli dalšího</strong><p>Problém nebo nápad napiš Petrovi.</p></div></div>
+      </div>
+    </div>
     </div>
 
     <!-- Bottom Button -->
@@ -678,12 +704,6 @@
     const mainCta = document.getElementById('mainCta');
     if (urlInput) urlInput.value = appOrigin;
 
-    // Auto-fill inline links in Step 1
-    document.querySelectorAll('.inline-app-url').forEach(el => {
-      el.href = appOrigin;
-      el.innerText = `${appOrigin} (Klepni pro otevření) ➔`;
-    });
-
     function copyAppUrl() {
       const copyBtn = document.getElementById('copyBtn');
       navigator.clipboard.writeText(appOrigin).then(() => {
@@ -696,25 +716,36 @@
       });
     }
 
-    // Section tabs: click or arrow keys switch the panel below the icons.
-    const tabs = Array.from(document.querySelectorAll('.tab'));
-    function selectTab(tab, focus) {
-      tabs.forEach((t) => {
-        const on = t === tab;
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.tabIndex = on ? 0 : -1;
-        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    // Tabs (chapters on top, app sections inside): click or arrow keys switch
+    // the panel. Each tab list works on its own.
+    document.querySelectorAll('[role="tablist"]').forEach((list) => {
+      const tabs = Array.from(list.querySelectorAll('.tab'));
+      const select = (tab, focus) => {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+        });
+        if (focus) tab.focus();
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab, false));
+        tab.addEventListener('keydown', (e) => {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          select(tabs[(i + step + tabs.length) % tabs.length], true);
+        });
       });
-      if (focus) tab.focus();
-    }
-    tabs.forEach((tab, i) => {
-      tab.addEventListener('click', () => selectTab(tab, false));
-      tab.addEventListener('keydown', (e) => {
-        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (!step) return;
-        e.preventDefault();
-        selectTab(tabs[(i + step + tabs.length) % tabs.length], true);
-      });
+      // navod.html#novinky opens that chapter directly.
+      const fromHash = () => {
+        const wanted = { '#novinky': 'ch-news', '#instalace': 'ch-install', '#pomoc': 'ch-help' }[location.hash];
+        const tab = wanted && tabs.find((t) => t.id === wanted);
+        if (tab) select(tab, false);
+      };
+      fromHash();
+      window.addEventListener('hashchange', fromHash);
     });
   </script>
 
