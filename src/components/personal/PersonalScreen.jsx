@@ -8,6 +8,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { Sheet, useDialogs } from '../common/Dialogs';
 import { Field, inputCls, SheetButtons } from '../common/FormField';
 import { EntrySheet } from './EntrySheet';
+import { AddButton } from '../common/AddButton';
 import { MANDATORY_FROM as VOLUNTARY_UNTIL } from '../../domain/attendance';
 import { GameCard } from '../game/GameCard';
 import {
@@ -163,15 +164,7 @@ const MySection = ({ month, setMonth, today }) => {
           <p className="text-sm text-on-surface-variant capitalize">{fmtDayLong(today)}</p>
         </div>
         {todays.map((r) => <EntryRow key={r.id} record={r} onClick={() => edit(r)} />)}
-        {todays.length === 0 ? (
-          <button onClick={() => newEntry(today)} className="h-14 rounded-2xl bg-primary text-on-primary text-base font-bold flex items-center justify-center gap-2 shadow active:scale-[0.98]">
-            <Plus className="w-6 h-6 stroke-[2.5]" /> Zapsat dnešek
-          </button>
-        ) : typeOf(todays[0].type)?.work && (
-          <button onClick={() => newEntry(today)} className="h-12 rounded-xl border border-outline-variant bg-surface-container text-on-surface text-base font-semibold flex items-center justify-center gap-2 active:scale-[0.98]">
-            <Plus className="w-5 h-5" /> Přidat další část dne
-          </button>
-        )}
+        {todays.length === 0 && <p className="text-base text-on-surface-variant">Dnešek ještě není zapsaný. Klepni na Přidat vpravo dole.</p>}
       </section>
 
       {/* My month */}
@@ -236,6 +229,9 @@ const MySection = ({ month, setMonth, today }) => {
       </section>
 
       <GameCard today={today} />
+
+      {/* The same "Přidat" as everywhere: today's record, or the next part of today */}
+      <AddButton onClick={() => newEntry(today)} aria-label={todays.length ? 'Přidat další část dneška' : 'Zapsat dnešní docházku'} />
 
       {openDay && (
         <Sheet title={fmtDayLong(openDay)} subtitle="Klepnutím záznam opravíte" onClose={() => setOpenDay(null)}>

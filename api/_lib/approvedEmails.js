@@ -22,6 +22,7 @@ export const APPROVED_EMAILS = [
   'sejnoha.vaclav1@seznam.cz',
   'marcomatko@gmail.com',
   'havrda9it@gmail.com',
+  'jakubmichal510@gmail.com',
 ];
 
 export const isApprovedEmail = (email) => !!email && APPROVED_EMAILS.includes(String(email).toLowerCase().trim());

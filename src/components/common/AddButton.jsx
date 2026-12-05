@@ -1,5 +1,5 @@
 // The one way to add something: "Přidat" floating bottom right, the same on
-// every screen (Přehled, Balení, Úkoly, Nákup, Auta). What it opens – a menu or
+// every screen (Přehled, Balení, Úkoly, Nákup, Auta, Osobní › Moje). What it opens – a menu or
 // a form – is up to the screen.
 import React from 'react';
 import { Plus, X } from 'lucide-react';
