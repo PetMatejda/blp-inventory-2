@@ -4,6 +4,7 @@
 //   stockLevels/{catalogId}  stockUnits  movements  stocktakes  stocktakeLines
 //   vehicles  attendance (docházka; everyone writes only their own records)
 //   gameScores, quizScores, flatScores (leaderboards of the games; own records only, see src/domain/gameScores.js)
+//   tasks (Úkoly board, src/domain/tasks.js)  users (profiles: names to assign tasks to; own profile written at sign-in)
 //
 // Writes are not awaited by the UI. With the persistent cache they apply locally
 // at once (listeners fire immediately), are queued while offline and are sent
@@ -23,6 +24,7 @@ export const COLLECTIONS = [
   'jobs', 'jobItems', 'catalog', 'consumables', 'auditLogs',
   'stockLevels', 'stockUnits', 'movements', 'stocktakes', 'stocktakeLines',
   'vehicles', 'attendance', 'gameScores', 'quizScores', 'flatScores',
+  'tasks', 'users',
 ];
 export const AUDIT_LIMIT = 300;
 export const MOVEMENTS_LIMIT = 500;

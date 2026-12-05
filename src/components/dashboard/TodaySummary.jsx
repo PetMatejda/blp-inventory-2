@@ -1,7 +1,9 @@
 // Přehled › Dnes: today's and tomorrow's calendar and a nudge to fill in
 // attendance, above the job list. Rules: src/domain/today.js.
 import React, { useMemo, useState } from 'react';
-import { Clock, ChevronRight, CalendarDays } from 'lucide-react';
+import { Clock, ChevronRight, CalendarDays, SquareKanban } from 'lucide-react';
+import { myOpenCount } from '../../domain/tasks';
+import { plural } from '../../domain/labels';
 import { useInventory } from '../../context/InventoryContext';
 import { buildToday } from '../../domain/today';
 import { isoDate } from '../../domain/attendance';
@@ -11,14 +13,15 @@ import { EntrySheet } from '../personal/EntrySheet';
 const dayTitle = (date, isToday) => `${isToday ? 'Dnes' : 'Zítra'} · ${fmtDayLong(date).replace(/ \d{4}$/, '')}`;
 
 export const TodaySummary = () => {
-  const { attendance, currentUser, productionCalendar, jobs, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
+  const { attendance, currentUser, productionCalendar, jobs, tasks, setCurrentJobId, setActiveTab, setNavFocus } = useInventory();
   const [entry, setEntry] = useState(null);
   const today = isoDate(new Date());
   const data = useMemo(
     () => buildToday({ today, uid: currentUser?.id, attendance, calendar: productionCalendar, jobs }),
     [today, currentUser?.id, attendance, productionCalendar, jobs],
   );
-  if (data.isEmpty && !entry) return null;
+  const myTasks = myOpenCount(tasks, currentUser?.id);
+  if (data.isEmpty && !myTasks && !entry) return null;
 
   const openItem = (it) => {
     if (it.jobId) { setCurrentJobId(it.jobId); setActiveTab('packing'); return; }
@@ -39,6 +42,19 @@ export const TodaySummary = () => {
             <span className="block text-sm opacity-90">{data.attendance.defaults.from}–{data.attendance.defaults.to} · upravíte před uložením</span>
           </span>
           <ChevronRight className="w-5 h-5 shrink-0" />
+        </button>
+      )}
+
+      {myTasks > 0 && (
+        <button
+          onClick={() => { setNavFocus({ type: 'myTasks' }); setActiveTab('tasks'); }}
+          className="min-h-[56px] px-4 py-2 rounded-2xl bg-card-bg border border-outline-variant flex items-center gap-3 text-left active:scale-[0.98]"
+        >
+          <SquareKanban className="w-6 h-6 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="flex-1 min-w-0 text-base font-bold text-on-surface">
+            {myTasks} {plural(myTasks, 'můj úkol', 'moje úkoly', 'mých úkolů')} k dodělání
+          </span>
+          <ChevronRight className="w-5 h-5 shrink-0 text-outline" />
         </button>
       )}
 

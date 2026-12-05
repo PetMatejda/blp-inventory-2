@@ -5,6 +5,8 @@ import { createInventoryActions } from '../services/inventoryActions';
 import { createStockActions } from '../services/stockActions';
 import { createVehicleActions } from '../services/vehicleActions';
 import { createAttendanceActions } from '../services/attendanceActions';
+import { createTaskActions } from '../services/taskActions';
+import { teamMembers } from '../domain/tasks';
 import { createGameActions } from '../services/gameActions';
 import { availability } from '../domain/stock';
 import { buildAlerts } from '../domain/alerts';
@@ -20,6 +22,7 @@ const EMPTY_DATA = {
   jobs: [], jobItems: [], catalog: [], consumables: [], auditLogs: [],
   stockLevels: [], stockUnits: [], movements: [], stocktakes: [], stocktakeLines: [],
   vehicles: [], attendance: [], gameScores: [], quizScores: [], flatScores: [],
+  tasks: [], users: [],
 };
 // Single documents in `meta` used by the Osobní screen.
 const PERSONAL_LINKS_DOC = ['meta', 'personalLinks'];
@@ -49,6 +52,8 @@ const SORTERS = {
   gameScores: (a, b) => (b.best || 0) - (a.best || 0),
   quizScores: (a, b) => (b.best || 0) - (a.best || 0),
   flatScores: (a, b) => (b.best || 0) - (a.best || 0),
+  tasks: (a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')),
+  users: (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'cs'),
   vehicles: (a, b) => (a.active === false) - (b.active === false) || (a.order || 0) - (b.order || 0) || String(a.name || '').localeCompare(String(b.name || ''), 'cs'),
 };
 
@@ -127,6 +132,7 @@ export const InventoryProvider = ({ children }) => {
     onWriteError: (err, what = '') => {
       // A refused attendance write (e.g. rules not published yet) must not lock the whole app.
       if (isPermissionError(err) && /attendance/.test(what)) showNotice('⚠️ Docházku se nepodařilo uložit – chybí oprávnění.');
+      if (isPermissionError(err) && /tasks/.test(what)) showNotice('⚠️ Úkol se nepodařilo uložit – chybí oprávnění.');
       // The games are only for fun: a refused result (rules not published yet) stays silent.
       else if (isPermissionError(err) && /Scores/.test(what)) console.warn('[Context] Game score refused:', err);
       else if (isPermissionError(err)) denyAccess();
@@ -161,6 +167,12 @@ export const InventoryProvider = ({ children }) => {
   const setPersonalLinks = useCallback((patch) => repo.commit([
     { type: 'merge', col: PERSONAL_LINKS_DOC[0], id: PERSONAL_LINKS_DOC[1], data: patch },
   ]), [repo]);
+
+  const taskActions = useMemo(() => createTaskActions({
+    repo,
+    getState: () => dataRef.current,
+    getUser: () => userRef.current,
+  }), [repo]);
 
   const vehicleActions = useMemo(() => createVehicleActions({
     repo,
@@ -265,7 +277,14 @@ export const InventoryProvider = ({ children }) => {
   const {
     jobs, jobItems: allJobItems, catalog, consumables, auditLogs,
     stockLevels, stockUnits, movements, stocktakes, stocktakeLines, vehicles, attendance, gameScores, quizScores, flatScores,
+    tasks, users,
   } = data;
+  const team = useMemo(() => {
+    const list = teamMembers(users);
+    // Me even before my profile document arrives.
+    if (currentUser?.id && !list.some((m) => m.uid === currentUser.id)) list.push({ uid: currentUser.id, name: currentUser.name || currentUser.email || 'Já' });
+    return list.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  }, [users, currentUser?.id, currentUser?.name, currentUser?.email]);
   // The chosen job; an archived one only when it was opened on purpose in this
   // session (from the archive). Otherwise the first active job, or none at all —
   // an old finished job must not look like the current one.
@@ -485,6 +504,12 @@ export const InventoryProvider = ({ children }) => {
         updateVehicle: vehicleActions.updateVehicle,
         setVehicleActive: vehicleActions.setVehicleActive,
         deleteVehicle: vehicleActions.deleteVehicle,
+        tasks,
+        team,
+        createTask: taskActions.createTask,
+        updateTask: taskActions.updateTask,
+        moveTask: taskActions.moveTask,
+        deleteTask: taskActions.deleteTask,
         attendance,
         saveAttendance: attendanceActions.saveEntry,
         deleteAttendance: attendanceActions.deleteEntry,

@@ -495,7 +495,7 @@
         <button class="tab" role="tab" id="tab-jobs" aria-controls="panel-jobs" aria-selected="true"><span aria-hidden="true">🏠</span>Přehled</button>
         <button class="tab" role="tab" id="tab-packing" aria-controls="panel-packing" aria-selected="false" tabindex="-1"><span aria-hidden="true">📦</span>Balení</button>
         <button class="tab" role="tab" id="tab-stock" aria-controls="panel-stock" aria-selected="false" tabindex="-1"><span aria-hidden="true">🏬</span>Sklad</button>
-        <button class="tab" role="tab" id="tab-cars" aria-controls="panel-cars" aria-selected="false" tabindex="-1"><span aria-hidden="true">🚚</span>Auta</button>
+        <button class="tab" role="tab" id="tab-cars" aria-controls="panel-cars" aria-selected="false" tabindex="-1"><span aria-hidden="true">✅</span>Úkoly</button>
         <button class="tab" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="false" tabindex="-1"><span aria-hidden="true">👤</span>Osobní</button>
       </div>
 
@@ -556,12 +556,16 @@
 
       <!-- Auta -->
       <section class="panel" role="tabpanel" id="panel-cars" aria-labelledby="tab-cars" tabindex="0" hidden>
-        <h2 class="panel-title">Auta</h2>
-        <p class="card-text">Firemní vozy na jednom místě.</p>
+        <h2 class="panel-title">Úkoly</h2>
+        <p class="card-text">Co je potřeba udělat, ve třech sloupcích: <strong>K udělání → Dělá se → Hotovo</strong>. Číslo na ikoně jsou tvoje rozdělané úkoly.</p>
         <ul class="plain-list">
-          <li><strong>STK a dálniční známka</strong> – u každého auta je termín a aplikace upozorní předem.</li>
-          <li><strong>Auta na zakázce</strong> – při zakládání zakázky vybereš, která pojedou. Když některému do té doby propadne STK nebo známka, uvidíš varování.</li>
+          <li><strong>Nový úkol</strong> – napiš, co je potřeba, a vyber, kdo to udělá. „Kdokoli“ znamená, že si ho vezme ten, kdo má čas. Jde připojit i zakázku.</li>
+          <li><strong>Vezmu si to</strong> – na úkolu bez jména. Úkol dostane tvoje jméno a přejde do „Dělá se“.</li>
+          <li><strong>Swipe doprava</strong> = o krok dál (Dělá se, pak Hotovo). <strong>Swipe doleva</strong> = o krok zpět. Omyl vrátíš tlačítkem „Vrátit“ dole.</li>
+          <li><strong>Klepnutí na úkol</strong> – úprava textu, změna člověka, smazání (smazat může jen ten, kdo úkol zadal).</li>
+          <li><strong>Jen moje</strong> – ukáže jen úkoly s tvým jménem. Na počítači se úkoly přetahují myší mezi sloupci.</li>
         </ul>
+        <p class="card-text"><strong>Auta</strong> (STK, dálniční známky) jsou v menu pod kolečkem s profilem vlevo nahoře.</p>
       </section>
 
       <!-- Osobní -->

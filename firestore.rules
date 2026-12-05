@@ -76,6 +76,15 @@ service cloud.firestore {
       allow delete: if isApprovedUser() && resource.data.uid == request.auth.uid;
     }
 
+    // Úkoly (nástěnka K udělání / Dělá se / Hotovo): číst, zakládat, přesouvat a upravovat
+    // mohou všichni schválení. Autora (createdBy) nejde změnit a smazat úkol může jen on.
+    match /tasks/{id} {
+      allow read: if isApprovedUser();
+      allow create: if isApprovedUser() && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isApprovedUser() && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isApprovedUser() && resource.data.createdBy == request.auth.uid;
+    }
+
     // Hry v Osobní („Udrž balón“ = gameScores, „Filmový kvíz“ = quizScores,
     // „Silikonová lázeň“ = flatScores): žebříček čtou
     // všichni schválení, každý zapisuje jen svůj výsledek (dokument {uid}_{týden}, pole uid =

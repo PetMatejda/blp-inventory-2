@@ -37,7 +37,8 @@ This document provides a comprehensive technical overview of the **BLP Inventory
 | `stocktakes/{id}` | `status (OPEN/APPROVED/CANCELLED), category, startedBy, approvedBy, summary, differences` | |
 | `stocktakeLines/{stocktakeId_catalogId}` | `expected (snapshot), counted / scannedUnitIds + extraCount, open` | |
 | `meta/migration_v3` | `status (running/done), startedAt, finishedAt, by, counts` | one-time migration marker |
-| `users/{uid}` | `uid, name, email, role, avatar, updatedAt` | own profile only |
+| `users/{uid}` | `uid, name, email, role, avatar, updatedAt` | approved read all (names to assign tasks), write own profile only |
+| `tasks/{id}` | `title, note, status (TODO/DOING/DONE), statusAt, assigneeUid, assigneeName, jobId, createdAt, createdBy, createdByName, updatedAt, updatedBy, doneAt, doneByUid, doneByName` | approved read/create/update; `createdBy` = author, cannot change; only the author deletes |
 | `inventory_store/blp_main_store` | legacy single document | **read-only backup** after migration |
 
 **Photos** are stored as Firestore documents (Storage needs the paid Blaze plan). `photoService.savePhoto()` shrinks a photo on the phone (max 1280 px JPEG, EXIF/GPS stripped, re-compressed until it fits) and returns `photo:<id>`; `usePhotoSrc()` / `ItemThumbnail` resolve it. Moving to Storage later only touches `photoService.js`.
@@ -130,15 +131,23 @@ Catalog items may carry an `icon` (equipment type: balloon shapes, LED panel / n
 
 ### Navigation & Přehled
 
-- **Bottom bar** (`BottomNavBar.jsx`): Přehled · Balení · Sklad · Auta · Osobní. (Auta will give way to Úkoly when the task board lands; they stay in the side menu.)
-- **Přehled** (tab id `dashboard`, `JobDashboard.jsx`): `TodaySummary` (rules in `src/domain/today.js`, pure, tested) shows today's and tomorrow's agenda from `meta/productionCalendar` + active app jobs (max 4 per day, rest → Osobní › Kalendář) and, on a workday without my record, „Zapsat dnešní docházku“ which opens `EntrySheet` with my usual times. Then `AlertsSummary`, then the job list. Parts with nothing to say are hidden.
+- **Bottom bar** (`BottomNavBar.jsx`): Přehled · Balení · Sklad · Úkoly (badge = my open tasks) · Osobní. Auta are in the side menu.
+- **Přehled** (tab id `dashboard`, `JobDashboard.jsx`): `TodaySummary` (rules in `src/domain/today.js`, pure, tested) shows today's and tomorrow's agenda from `meta/productionCalendar` + active app jobs (max 4 per day, rest → Osobní › Kalendář) and, on a workday without my record, „Zapsat dnešní docházku“ which opens `EntrySheet` with my usual times, and „N mých úkolů k dodělání“ (→ Úkoly with „Jen moje“). Then `AlertsSummary`, then the job list. Parts with nothing to say are hidden.
 - **Side menu** (`SideMenu.jsx`, opened by the profile button top left, Back closes it): Auta (badge), Kalendář jobů, Hry, Historie změn, Nastavení, Návod. Calendar / games use `setNavFocus({ type: 'calendar' | 'games' })` + tab `personal`. Going somewhere from a closing layer uses `afterLayerClosed(fn)` (`useBackLayer.js`): it waits for the layer's own history step back, otherwise the new tab's history entry is eaten and one later Back press is lost. (In `vite` dev, React StrictMode mounts sheets twice and Back does not close them – production only.)
+
+### Úkoly (task board)
+
+- Collection `tasks`, rules in `src/domain/tasks.js` (pure, tested), actions in `src/services/taskActions.js` (no audit entries – the task keeps who/when itself).
+- Columns K udělání → Dělá se → Hotovo. **Swipe right = one step forward, left = one step back** (`TaskCard.jsx`, pointer events, `touch-action: pan-y`, 72 px threshold, buzz, toast „Vrátit“). Taking an unassigned task into Dělá se (swipe or „Vezmu si to“) assigns it to me; Hotovo records who and when.
+- Phone: sections under each other. Computer (`(min-width: 1024px) and (pointer: fine)`): three columns, cards are dragged (HTML5 drag and drop) to any column (`moveToPatch`).
+- Hotovo shows the last 14 days (`DONE_DAYS`), older behind „Zobrazit starší“. „Jen moje“ = assigned to me (remembered per phone in `localStorage`).
+- People to assign: `users` filtered by the approved e-mail list (`teamMembers`, `api/_lib/approvedEmails.js`).
 
 ### Vehicles (Vozidla)
 
 - Collection `vehicles`: `name`, `plate` (unique, upper case), `model`, `color`, `transmission`, `fuel`, `stkDue` (`YYYY-MM` = until the end of that month, or `YYYY-MM-DD`), `vignetteDue` (`YYYY-MM-DD`), `note`, `active` (retired = hidden from pickers, kept on old jobs), `order`.
 - Rules in `src/domain/vehicles.js` (pure, tested): STK warns 60 days ahead, vignette 30, red within 7 days and after expiry; a deadline that runs out before the job's derigging date is a warning in the job form.
-- UI: bottom bar › Auta and side menu › Auta (`VehiclesScreen`, add / edit / retire / delete when unused; badge = vehicles with a deadline due), `VehiclePicker` in New / Edit job, vehicles on the job card and in the handover protocol (name + plate). Actions with audit: `src/services/vehicleActions.js`.
+- UI: side menu › Auta (`VehiclesScreen`, add / edit / retire / delete when unused; badge = vehicles with a deadline due), `VehiclePicker` in New / Edit job, vehicles on the job card and in the handover protocol (name + plate). Actions with audit: `src/services/vehicleActions.js`.
 
 ### Upozornění (alerts)
 

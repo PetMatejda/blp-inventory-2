@@ -146,6 +146,31 @@ describe('docházka', () => {
   });
 });
 
+describe('úkoly', () => {
+  const task = (createdBy) => ({ title: 'Nabít V-mount', status: 'TODO', createdBy, createdByName: 'Petr' });
+  const stranger = () => db('u', { email: 'cizi@example.com', email_verified: true });
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'tasks/mine'), task('member'));
+      await setDoc(doc(ctx.firestore(), 'tasks/theirs'), task('someone-else'));
+    });
+  });
+  it('schválení čtou, zakládají pod svým jménem a přesouvají i cizí úkoly', async () => {
+    await assertSucceeds(getDoc(doc(member(), 'tasks/theirs')));
+    await assertSucceeds(setDoc(doc(member(), 'tasks/new'), task('member')));
+    await assertSucceeds(updateDoc(doc(member(), 'tasks/theirs'), { status: 'DOING', assigneeUid: 'member' }));
+    await assertFails(getDoc(doc(stranger(), 'tasks/mine')));
+  });
+  it('autora nejde podvrhnout ani změnit', async () => {
+    await assertFails(setDoc(doc(member(), 'tasks/fake'), task('someone-else')));
+    await assertFails(updateDoc(doc(member(), 'tasks/theirs'), { createdBy: 'member' }));
+  });
+  it('smazat může jen autor', async () => {
+    await assertFails(deleteDoc(doc(member(), 'tasks/theirs')));
+    await assertSucceeds(deleteDoc(doc(member(), 'tasks/mine')));
+  });
+});
+
 describe.each(['gameScores', 'quizScores', 'flatScores'])('hry – žebříček %s', (col) => {
   const score = (uid, best, week = '2026-W47') => ({ uid, userName: 'Petr', week, best, plays: 1 });
   beforeEach(async () => {

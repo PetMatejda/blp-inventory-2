@@ -1,20 +1,19 @@
 import React from 'react';
 import { useInventory } from '../../context/InventoryContext';
-import { Home, PackageCheck, Warehouse, Truck, UserRound } from 'lucide-react';
+import { Home, PackageCheck, Warehouse, SquareKanban, UserRound } from 'lucide-react';
+import { myOpenCount } from '../../domain/tasks';
 
 export const BottomNavBar = () => {
-  const { activeTab, setActiveTab, alerts } = useInventory();
+  const { activeTab, setActiveTab, tasks, currentUser } = useInventory();
 
-  // Badge on Auta: vehicles with an expired / soon expiring STK or vignette.
-  const vehicleAlerts = alerts.filter((a) => a.group === 'vehicles');
-  const vehicleBadge = new Set(vehicleAlerts.map((a) => a.target.vehicleId)).size;
-  const vehicleCritical = vehicleAlerts.some((a) => a.severity === 'critical');
+  // Badge on Úkoly: my tasks not done yet. (Auta moved to the side menu, badge there.)
+  const taskBadge = myOpenCount(tasks, currentUser?.id);
 
   const tabs = [
     { id: 'dashboard', label: 'Přehled', icon: Home },
     { id: 'packing', label: 'Balení', icon: PackageCheck },
     { id: 'catalog', label: 'Sklad', icon: Warehouse },
-    { id: 'vehicles', label: 'Auta', icon: Truck, badge: vehicleBadge, critical: vehicleCritical },
+    { id: 'tasks', label: 'Úkoly', icon: SquareKanban, badge: taskBadge, badgeLabel: 'moje rozdělané' },
     // Historie změn moved to Nastavení.
     { id: 'personal', label: 'Osobní', icon: UserRound },
   ];
@@ -29,7 +28,7 @@ export const BottomNavBar = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              aria-label={tab.badge ? `${tab.label}, ${tab.badge} upozornění` : tab.label}
+              aria-label={tab.badge ? `${tab.label}, ${tab.badge} ${tab.badgeLabel || 'upozornění'}` : tab.label}
               aria-current={isActive ? 'page' : undefined}
               className={`flex flex-col items-center justify-center flex-1 h-full py-1.5 gap-0.5 relative transition-all active:scale-95 rounded-xl mx-0.5 ${
                 isActive ? '' : 'text-on-surface-variant'
