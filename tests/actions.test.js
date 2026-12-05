@@ -83,6 +83,7 @@ describe('zakázky', () => {
 
   it('nová zakázka má výchozí stav a audit', () => {
     const job = actions.createJob({ name: 'Nová' });
+    expect(job).toMatchObject({ riggingDate: '', deriggingDate: '' }); // no date is not today
     expect(mem.all('jobs').find((j) => j.id === job.id)).toMatchObject({ name: 'Nová', status: 'ACTIVE', mode: 'LOADING' });
     expect(lastAudit()).toMatchObject({ jobId: job.id, type: 'add' });
   });

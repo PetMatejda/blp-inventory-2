@@ -109,4 +109,15 @@ describe('Přehled › týden a chybějící docházka', () => {
     // Someone who has never written attendance here is not asked about the past.
     expect(buildToday({ today: SATURDAY, uid: 'new', attendance }).missing).toEqual([]);
   });
+
+  it('jobs on Přehled: nearest date first, the ones without a date under them', () => {
+    const jobs = [
+      { id: 'a', name: 'Bez data B' },
+      { id: 'b', name: 'Pozdější', riggingDate: '2026-12-20' },
+      { id: 'c', name: 'Bez data A', riggingDate: '' },
+      { id: 'd', name: 'Nejbližší', riggingDate: '2026-12-10' },
+    ];
+    expect(sortJobsForHome(jobs).map((j) => j.name)).toEqual(['Nejbližší', 'Pozdější', 'Bez data A', 'Bez data B']);
+    expect(jobWhen(jobs[0], '2026-12-05')).toBeNull();
+  });
 });

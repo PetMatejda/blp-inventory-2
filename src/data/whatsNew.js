@@ -8,6 +8,12 @@
 // about a month; nobody reads more than a screen.
 export const RELEASES = [
   {
+    version: '2026-12-11',
+    items: [
+      { icon: 'home', color: '#10b981', title: 'Zakázka bez termínu', text: 'Datum už není povinné. Zakázky jsou řazené podle nejbližšího termínu, ty bez data jsou pod nimi.' },
+    ],
+  },
+  {
     version: '2026-12-10',
     items: [
       { icon: 'plus', color: '#3b82f6', title: 'Přidat je všude stejně', text: 'Vpravo dole na Přehledu, v Balení, Úkolech, Nákupu i Autech. V Nákupu otevře okno na víc věcí za sebou.' },

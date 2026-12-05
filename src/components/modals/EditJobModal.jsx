@@ -3,7 +3,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { Check } from 'lucide-react';
 import { Sheet } from '../common/Dialogs';
 import { SheetButtons } from '../common/FormField';
-import { JobFormFields, emptyJobForm, toJobData, todayIso } from './JobFormFields';
+import { JobFormFields, emptyJobForm, toJobData } from './JobFormFields';
 
 export const EditJobModal = () => {
   const { editingJob, setEditingJob, updateJob } = useInventory();
@@ -17,8 +17,8 @@ export const EditJobModal = () => {
       client: editingJob.client || '',
       blpResponsible: editingJob.blpResponsible || '',
       gaffer: editingJob.assignedGaffer || '',
-      riggingDate: editingJob.riggingDate || editingJob.date || todayIso(),
-      deriggingDate: editingJob.deriggingDate || todayIso(),
+      riggingDate: editingJob.riggingDate || editingJob.date || '',
+      deriggingDate: editingJob.deriggingDate || '',
       vehicleIds: editingJob.vehicleIds || [],
     });
   }, [editingJob]);

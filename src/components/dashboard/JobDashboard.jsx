@@ -61,7 +61,7 @@ const JobCardItem = ({ job, isSelected, today }) => {
               {when && <span className={`ml-2 inline-block align-middle px-2 py-0.5 rounded-lg border text-xs font-bold whitespace-nowrap ${WHEN_TONE[when.tone]}`}>{when.label}</span>}
             </h3>
             <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-on-surface-variant">
-              <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {formatDate(job.riggingDate || job.date)} – {formatDate(job.deriggingDate || job.date)}</span>
+              <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {(job.riggingDate || job.date) ? `${formatDate(job.riggingDate || job.date)} – ${formatDate(job.deriggingDate || job.riggingDate || job.date)}` : 'bez termínu'}</span>
               {job.client && <span className="text-primary font-medium">{job.client}</span>}
               {job.assignedGaffer && <span className="flex items-center gap-1"><User className="w-3.5 h-3.5" /> {job.assignedGaffer}</span>}
               {job.blpResponsible && <span className="flex items-center gap-1"><User className="w-3.5 h-3.5 text-primary" /> BLP: {job.blpResponsible}</span>}
