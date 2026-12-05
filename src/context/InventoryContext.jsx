@@ -8,7 +8,7 @@ import { createAttendanceActions } from '../services/attendanceActions';
 import { createTaskActions } from '../services/taskActions';
 import { createShoppingActions } from '../services/shoppingActions';
 import { teamMembers } from '../domain/tasks';
-import { WHATS_NEW } from '../data/whatsNew';
+import { WHATS_NEW, unseenNews } from '../data/whatsNew';
 import { createGameActions } from '../services/gameActions';
 import { availability } from '../domain/stock';
 import { buildAlerts } from '../domain/alerts';
@@ -304,7 +304,9 @@ export const InventoryProvider = ({ children }) => {
     try { return localStorage.getItem(NEWS_SEEN_KEY) === WHATS_NEW.version; } catch { return false; }
   });
   const myProfile = currentUser?.id ? users.find((u) => u.id === currentUser.id) : null;
-  const whatsNewPending = !!myProfile && !newsDismissed && myProfile.newsSeen !== WHATS_NEW.version && !isAuthModalOpen;
+  // Everything released since the version this person confirmed last.
+  const whatsNew = useMemo(() => unseenNews(myProfile?.newsSeen), [myProfile?.newsSeen]);
+  const whatsNewPending = !!myProfile && !newsDismissed && whatsNew.items.length > 0 && !isAuthModalOpen;
   const dismissWhatsNew = useCallback(() => {
     setNewsDismissed(true);
     try { localStorage.setItem(NEWS_SEEN_KEY, WHATS_NEW.version); } catch { /* private mode */ }
@@ -535,6 +537,7 @@ export const InventoryProvider = ({ children }) => {
         tasks,
         team,
         whatsNewPending,
+        whatsNew,
         dismissWhatsNew,
         createTask: taskActions.createTask,
         updateTask: taskActions.updateTask,

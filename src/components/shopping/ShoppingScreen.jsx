@@ -130,14 +130,20 @@ export const ShoppingScreen = () => {
         <section aria-label="Koupeno" className="flex flex-col gap-2">
           <h2 className="text-sm font-bold tracking-wide text-on-surface-variant px-1 pt-2 uppercase">Koupeno <span className="font-mono">{bought.length}</span></h2>
           {bought.map((it) => (
-            <button key={it.id} type="button" onClick={() => toggle(it)} aria-label={`Vrátit na seznam: ${it.name}`}
-              className="bg-card-bg border border-outline-variant/60 rounded-2xl min-h-[52px] px-3 py-2 flex items-center gap-3 text-left opacity-80 active:bg-surface-container">
-              <span className="w-7 h-7 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0" aria-hidden="true"><Check className="w-5 h-5 stroke-[3]" /></span>
-              <span className="min-w-0">
-                <span className="block text-base text-on-surface-variant line-through break-words">{it.name}</span>
-                <span className="block text-sm text-on-surface-variant truncate">{[it.boughtByName, fmtWhen(it.boughtAt)].filter(Boolean).join(', ')}</span>
-              </span>
-            </button>
+            <div key={it.id} className="bg-card-bg border border-outline-variant/60 rounded-2xl overflow-hidden flex items-stretch">
+              <button type="button" onClick={() => toggle(it)} aria-label={`Vrátit na seznam: ${it.name}`}
+                className="flex-1 min-w-0 min-h-[52px] px-3 py-2 flex items-center gap-3 text-left opacity-80 active:bg-surface-container">
+                <span className="w-7 h-7 rounded-lg bg-secondary text-on-secondary flex items-center justify-center shrink-0" aria-hidden="true"><Check className="w-5 h-5 stroke-[3]" /></span>
+                <span className="min-w-0">
+                  <span className="block text-base text-on-surface-variant line-through break-words">{it.name}</span>
+                  <span className="block text-sm text-on-surface-variant truncate">{[it.boughtByName, fmtWhen(it.boughtAt)].filter(Boolean).join(', ')}</span>
+                </span>
+              </button>
+              <button type="button" onClick={() => remove(it)} aria-label={`Smazat: ${it.name}`}
+                className="w-11 shrink-0 flex items-center justify-center text-outline border-l border-outline-variant/40 active:bg-surface-container">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           ))}
         </section>
       )}

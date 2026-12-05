@@ -1,15 +1,16 @@
-// "Co je nového": a short card shown once per account after an update.
+// "Co je nového": a short card shown once per account after an update, with
+// everything released since the person confirmed it last.
 // Content: src/data/whatsNew.js. Whether to show it: InventoryContext (whatsNewPending).
 import React, { useEffect } from 'react';
-import { Home, SquareKanban, Plus, CircleUserRound, Clock, Sparkles, BookOpen, Check, GripVertical, Truck, ShoppingCart } from 'lucide-react';
+import { Home, SquareKanban, Plus, CircleUserRound, Clock, Sparkles, BookOpen, Check, GripVertical, Truck, ShoppingCart, Bell } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import { useBackLayer } from '../../hooks/useBackLayer';
 import { WHATS_NEW } from '../../data/whatsNew';
 
-const ICONS = { home: Home, tasks: SquareKanban, plus: Plus, menu: CircleUserRound, clock: Clock, grip: GripVertical, truck: Truck, cart: ShoppingCart };
+const ICONS = { home: Home, tasks: SquareKanban, plus: Plus, menu: CircleUserRound, clock: Clock, grip: GripVertical, truck: Truck, cart: ShoppingCart, bell: Bell };
 
 export const WhatsNew = () => {
-  const { whatsNewPending, dismissWhatsNew } = useInventory();
+  const { whatsNewPending, whatsNew, dismissWhatsNew } = useInventory();
   useBackLayer(whatsNewPending, dismissWhatsNew);
   useEffect(() => {
     if (!whatsNewPending) return undefined;
@@ -28,11 +29,11 @@ export const WhatsNew = () => {
             <Sparkles className="w-3.5 h-3.5" /> Nová verze
           </span>
           <h2 id="whats-new-title" className="mt-3 text-2xl font-bold leading-tight">{WHATS_NEW.title}</h2>
-          <p className="mt-1 text-sm text-white/80">{WHATS_NEW.lead}</p>
+          <p className="mt-1 text-sm text-white/80">{whatsNew.lead}</p>
         </div>
 
         <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-3.5">
-          {WHATS_NEW.items.map((it) => {
+          {whatsNew.items.map((it) => {
             const Icon = ICONS[it.icon] || Sparkles;
             return (
               <li key={it.title} className="flex items-start gap-3">
